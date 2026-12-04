@@ -121,6 +121,8 @@ class CandidateGovernanceStructuralTests(unittest.TestCase):
         self.assertIn(SUITE, readme)
         self.assertIn(SUITE, agents)
         self.assertIn("tests/requirements-portable.txt", workflow)
+        self.assertIn("python3 -m venv .venv", workflow)
+        self.assertNotIn("pip install --user", workflow)
 
 
 class CandidateGovernanceInstanceTests(unittest.TestCase):
