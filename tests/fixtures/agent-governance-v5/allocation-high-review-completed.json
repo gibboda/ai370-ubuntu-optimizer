@@ -1,0 +1,10 @@
+{
+  "schema_version": 3,
+  "issue": "42",
+  "implementation_owner": "grok_build",
+  "risk": "high",
+  "acceptance_criteria": ["shellcheck passes"],
+  "review_status": "completed",
+  "independent_reviewer": "codex",
+  "review_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

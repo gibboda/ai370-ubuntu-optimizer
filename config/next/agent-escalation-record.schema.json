@@ -30,12 +30,22 @@
         "human"
       ]
     },
+    "current_owner_actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "GitHub identity when current_owner is human."
+    },
     "selected_resource": {
       "enum": [
         "grok_build",
         "codex",
         "human"
       ]
+    },
+    "selected_resource_actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "GitHub identity when selected_resource is human."
     },
     "reason": {
       "enum": [
@@ -73,7 +83,10 @@
           "current_owner": {
             "const": "grok_build"
           }
-        }
+        },
+        "required": [
+          "current_owner"
+        ]
       },
       "then": {
         "properties": {
@@ -91,7 +104,10 @@
           "current_owner": {
             "const": "codex"
           }
-        }
+        },
+        "required": [
+          "current_owner"
+        ]
       },
       "then": {
         "properties": {
@@ -109,16 +125,32 @@
           "current_owner": {
             "const": "human"
           }
-        }
+        },
+        "required": [
+          "current_owner"
+        ]
       },
       "then": {
+        "required": [
+          "current_owner_actor"
+        ]
+      }
+    },
+    {
+      "if": {
         "properties": {
           "selected_resource": {
-            "not": {
-              "const": "human"
-            }
+            "const": "human"
           }
-        }
+        },
+        "required": [
+          "selected_resource"
+        ]
+      },
+      "then": {
+        "required": [
+          "selected_resource_actor"
+        ]
       }
     }
   ]

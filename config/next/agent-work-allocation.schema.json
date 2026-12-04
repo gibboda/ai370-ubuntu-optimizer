@@ -25,6 +25,11 @@
         "human"
       ]
     },
+    "implementation_owner_actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "GitHub identity when implementation_owner is human. Omit for non-human implementers."
+    },
     "risk": {
       "enum": [
         "low",
@@ -48,6 +53,11 @@
         "human"
       ]
     },
+    "independent_reviewer_actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "GitHub identity when independent_reviewer is human. Omit for non-human reviewers."
+    },
     "review_status": {
       "enum": [
         "requested",
@@ -63,6 +73,11 @@
     "unavailable_reason": {
       "type": "string",
       "minLength": 1
+    },
+    "codeowner_disposition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Recorded CODEOWNER decision when independent review is unavailable."
     }
   },
   "allOf": [
@@ -72,7 +87,10 @@
           "implementation_owner": {
             "const": "grok_build"
           }
-        }
+        },
+        "required": [
+          "implementation_owner"
+        ]
       },
       "then": {
         "properties": {
@@ -90,7 +108,10 @@
           "implementation_owner": {
             "const": "codex"
           }
-        }
+        },
+        "required": [
+          "implementation_owner"
+        ]
       },
       "then": {
         "properties": {
@@ -108,16 +129,32 @@
           "implementation_owner": {
             "const": "human"
           }
-        }
+        },
+        "required": [
+          "implementation_owner"
+        ]
       },
       "then": {
+        "required": [
+          "implementation_owner_actor"
+        ]
+      }
+    },
+    {
+      "if": {
         "properties": {
           "independent_reviewer": {
-            "not": {
-              "const": "human"
-            }
+            "const": "human"
           }
-        }
+        },
+        "required": [
+          "independent_reviewer"
+        ]
+      },
+      "then": {
+        "required": [
+          "independent_reviewer_actor"
+        ]
       }
     },
     {
@@ -129,7 +166,10 @@
               "critical"
             ]
           }
-        }
+        },
+        "required": [
+          "risk"
+        ]
       },
       "then": {
         "required": [
@@ -148,14 +188,31 @@
     },
     {
       "if": {
+        "properties": {
+          "review_status": {
+            "const": "requested"
+          }
+        },
         "required": [
           "review_status"
-        ],
+        ]
+      },
+      "then": {
+        "required": [
+          "independent_reviewer"
+        ]
+      }
+    },
+    {
+      "if": {
         "properties": {
           "review_status": {
             "const": "completed"
           }
-        }
+        },
+        "required": [
+          "review_status"
+        ]
       },
       "then": {
         "required": [
@@ -166,18 +223,19 @@
     },
     {
       "if": {
-        "required": [
-          "review_status"
-        ],
         "properties": {
           "review_status": {
             "const": "unavailable"
           }
-        }
+        },
+        "required": [
+          "review_status"
+        ]
       },
       "then": {
         "required": [
-          "unavailable_reason"
+          "unavailable_reason",
+          "codeowner_disposition"
         ]
       }
     }

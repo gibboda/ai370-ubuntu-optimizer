@@ -18,6 +18,22 @@ concurrency or actual GitHub permissions. Those require control-plane
 enforcement. Review identity and commit claims require verification
 against GitHub evidence. No provider chaining or implicit credentials.
 
+Human implementers, reviewers, and escalation targets use provider
+`human` plus a distinct `*_actor` GitHub identity field. AI providers
+remain mutually exclusive for self-review and self-escalation at the
+provider level. High and critical risk allocations require
+`review_status`; `requested` and `completed` require an assigned
+`independent_reviewer`, and `unavailable` requires both
+`unavailable_reason` and `codeowner_disposition` when PR governance
+marks disposition mandatory.
+
+## Review status (candidate staging)
+
+Bugbot and Copilot review findings for the v5 staging branch are
+addressed in schema and fixture-backed tests under
+`tests/test_agent_governance_v5_candidate.py`. Candidate tests remain
+offline until coordinated migration wires them into CI.
+
 Activation requires synchronized AGENTS.md, architecture documentation,
 overlays, compatibility and coverage manifests, consumers, issue and PR
 templates, and existing regression suites. Do not activate by copying
