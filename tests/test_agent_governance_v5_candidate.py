@@ -10,6 +10,21 @@ FIXTURES = ROOT / "tests" / "fixtures" / "agent-governance-v5"
 COMMIT_SHA = re.compile(r"^[a-f0-9]{40}$")
 
 
+def _normalize_github_actor(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    normalized = value.strip()
+    if not normalized:
+        return None
+    return normalized.casefold()
+
+
+def _same_github_actor(left: object, right: object) -> bool:
+    left_norm = _normalize_github_actor(left)
+    right_norm = _normalize_github_actor(right)
+    return left_norm is not None and left_norm == right_norm
+
+
 def load(name):
     return json.loads((CONFIG / name).read_text(encoding="utf-8"))
 
@@ -37,7 +52,7 @@ def _matches_if(record: dict, condition: dict) -> bool:
 
 def _enum_ok(value, prop_schema) -> bool:
     if value is None:
-        return True
+        return False
     allowed = prop_schema.get("enum")
     if allowed is not None:
         return value in allowed
@@ -72,16 +87,23 @@ class CandidateSchemaValidator:
         props = schema["properties"]
         if record.get("schema_version") != props["schema_version"]["const"]:
             errors.append(f"schema_version must be {props['schema_version']['const']}")
-        for field in ("implementation_owner", "independent_reviewer"):
-            if field in record and not _enum_ok(record[field], props[field]):
+        for field in ("implementation_owner", "independent_reviewer", "review_status", "risk"):
+            if field not in record:
+                continue
+            if record[field] is None:
+                errors.append(f"{field} must not be null")
+            elif not _enum_ok(record[field], props[field]):
                 errors.append(f"{field} {record[field]!r} is not allowed")
         criteria = record.get("acceptance_criteria")
         if criteria is not None:
             if not isinstance(criteria, list) or len(criteria) < 1:
                 errors.append("acceptance_criteria must be a non-empty array")
-        review_commit = record.get("review_commit")
-        if review_commit is not None and not COMMIT_SHA.match(review_commit):
-            errors.append("review_commit must be a 40-character lowercase hex SHA")
+        if "review_commit" in record:
+            review_commit = record["review_commit"]
+            if review_commit is None:
+                errors.append("review_commit must not be null")
+            elif not COMMIT_SHA.match(review_commit):
+                errors.append("review_commit must be a 40-character lowercase hex SHA")
         for rule in schema["allOf"]:
             if not _matches_if(record, rule.get("if", {})):
                 continue
@@ -89,21 +111,22 @@ class CandidateSchemaValidator:
             for name in then.get("required", []):
                 if name not in record:
                     errors.append(f"missing required property {name!r}")
+                elif record[name] is None:
+                    errors.append(f"{name} must not be null")
             then_props = then.get("properties", {})
             for field, field_schema in then_props.items():
                 if field not in record:
                     continue
-                if not _enum_ok(record[field], field_schema):
+                if record[field] is None:
+                    errors.append(f"{field} must not be null")
+                elif not _enum_ok(record[field], field_schema):
                     errors.append(f"{field} {record[field]!r} is not allowed for this record")
         owner = record.get("implementation_owner")
         reviewer = record.get("independent_reviewer")
         if owner == "human" and reviewer == "human":
-            impl_actor = record.get("implementation_owner_actor")
-            review_actor = record.get("independent_reviewer_actor")
-            if (
-                isinstance(impl_actor, str)
-                and isinstance(review_actor, str)
-                and impl_actor == review_actor
+            if _same_github_actor(
+                record.get("implementation_owner_actor"),
+                record.get("independent_reviewer_actor"),
             ):
                 errors.append("human implementer and human reviewer must use distinct actor identities")
         return errors
@@ -124,7 +147,11 @@ class CandidateSchemaValidator:
         if record.get("schema_version") != props["schema_version"]["const"]:
             errors.append(f"schema_version must be {props['schema_version']['const']}")
         for field in ("current_owner", "selected_resource"):
-            if field in record and not _enum_ok(record[field], props[field]):
+            if field not in record:
+                continue
+            if record[field] is None:
+                errors.append(f"{field} must not be null")
+            elif not _enum_ok(record[field], props[field]):
                 errors.append(f"{field} {record[field]!r} is not allowed")
         for rule in schema["allOf"]:
             if not _matches_if(record, rule.get("if", {})):
@@ -133,21 +160,22 @@ class CandidateSchemaValidator:
             for name in then.get("required", []):
                 if name not in record:
                     errors.append(f"missing required property {name!r}")
+                elif record[name] is None:
+                    errors.append(f"{name} must not be null")
             then_props = then.get("properties", {})
             for field, field_schema in then_props.items():
                 if field not in record:
                     continue
-                if not _enum_ok(record[field], field_schema):
+                if record[field] is None:
+                    errors.append(f"{field} must not be null")
+                elif not _enum_ok(record[field], field_schema):
                     errors.append(f"{field} {record[field]!r} is not allowed for this record")
         current = record.get("current_owner")
         selected = record.get("selected_resource")
         if current == "human" and selected == "human":
-            current_actor = record.get("current_owner_actor")
-            selected_actor = record.get("selected_resource_actor")
-            if (
-                isinstance(current_actor, str)
-                and isinstance(selected_actor, str)
-                and current_actor == selected_actor
+            if _same_github_actor(
+                record.get("current_owner_actor"),
+                record.get("selected_resource_actor"),
             ):
                 errors.append("human current_owner and human selected_resource must use distinct actor identities")
         return errors
@@ -266,6 +294,24 @@ class CandidateGovernanceTests(unittest.TestCase):
             errors,
         )
 
+    def test_human_self_review_rejected_for_case_and_whitespace_actor_variants(self):
+        record = load_fixture("allocation-human-review-requested.json")
+        record["implementation_owner_actor"] = " Contributor-A "
+        record["independent_reviewer_actor"] = "contributor-a"
+        errors = self.validator.allocation_errors(record)
+        self.assertIn(
+            "human implementer and human reviewer must use distinct actor identities",
+            errors,
+        )
+
+    def test_null_review_fields_rejected(self):
+        record = load_fixture("allocation-high-review-completed.json")
+        record["review_status"] = None
+        self.assertIn("review_status must not be null", self.validator.allocation_errors(record))
+        record = load_fixture("allocation-high-review-completed.json")
+        record["review_commit"] = None
+        self.assertIn("review_commit must not be null", self.validator.allocation_errors(record))
+
     def test_completed_review_requires_commit_and_reviewer(self):
         record = load_fixture("allocation-high-review-completed.json")
         del record["review_commit"]
@@ -291,6 +337,16 @@ class CandidateGovernanceTests(unittest.TestCase):
     def test_escalation_human_self_target_rejected_by_actor_identity(self):
         record = load_fixture("escalation-human-to-human.json")
         record["selected_resource_actor"] = record["current_owner_actor"]
+        errors = self.validator.escalation_errors(record)
+        self.assertIn(
+            "human current_owner and human selected_resource must use distinct actor identities",
+            errors,
+        )
+
+    def test_escalation_human_self_target_rejected_for_case_variant_actors(self):
+        record = load_fixture("escalation-human-to-human.json")
+        record["current_owner_actor"] = "GIBBODA"
+        record["selected_resource_actor"] = "gibboda"
         errors = self.validator.escalation_errors(record)
         self.assertIn(
             "human current_owner and human selected_resource must use distinct actor identities",

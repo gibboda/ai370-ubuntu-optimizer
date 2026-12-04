@@ -19,7 +19,9 @@ enforcement. Review identity and commit claims require verification
 against GitHub evidence. No provider chaining or implicit credentials.
 
 Human implementers, reviewers, and escalation targets use provider
-`human` plus a distinct `*_actor` GitHub identity field. AI providers
+`human` plus a distinct `*_actor` GitHub identity field. Fixture
+validators treat GitHub logins as case-insensitive and trim surrounding
+whitespace when checking self-review and self-escalation. AI providers
 remain mutually exclusive for self-review and self-escalation at the
 provider level. High and critical risk allocations require
 `review_status`; `requested` and `completed` require an assigned
