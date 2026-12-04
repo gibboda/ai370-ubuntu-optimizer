@@ -2,6 +2,42 @@
 
 This document explains the repository's vendor-neutral multi-agent development architecture. [`AGENTS.md`](../AGENTS.md) remains the authoritative policy. Tool-specific overlays must not silently override it.
 
+## Target architecture (governance v5, inactive)
+
+The canonical transition specification is the
+[Governance v5 transition section](../AGENTS.md#governance-v5-transition-candidate-policy-not-active-routing).
+The following target flow is not the currently enforced routing:
+
+```text
+Dot (coordination)
+    |
+    v
+GitHub issue / project (scope, risk, owner, acceptance)
+    |
+    v
+Grok Build OR Codex OR authorized human (one implementation owner)
+    |
+    v
+Pull request + deterministic checks
+    |
+    v
+Risk-based independent review (non-implementer)
+    |
+    v
+Final HEAD evidence + CODEOWNER authorization
+    |
+    v
+GitHub merge / issue reconciliation by Dot
+```
+
+GitHub remains the control plane throughout. Checks may run continuously.
+No direct Dot-to-Grok delegation is assumed. Codex delegation is
+conditional on verified setup. Review evidence, ownership and permissions
+must be verified independently of schema validity. See
+[Candidate governance v5](AGENT-GOVERNANCE-V5.md) for validation details.
+The existing flow and configuration map below remain active until the
+coordinated activation PR merges.
+
 ## Flow
 
 ```text

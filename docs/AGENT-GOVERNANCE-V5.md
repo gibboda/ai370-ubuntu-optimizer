@@ -3,6 +3,9 @@
 This is a staged implementation, not active policy. AGENTS.md remains
 authoritative until the full migration is approved. Candidate contracts
 live in config/next; existing contracts and checks remain unchanged.
+The canonical target policy is now recorded in the
+[Governance v5 transition section](../AGENTS.md#governance-v5-transition-candidate-policy-not-active-routing).
+The active hierarchy remains authoritative for current operations.
 
 Dot coordinates, GitHub holds project state, Grok Build implements by
 default, and Codex is a first-class implementer and Dot delegate when
