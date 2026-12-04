@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "issue": "12",
+  "current_owner": "human",
+  "current_owner_actor": "contributor-a",
+  "selected_resource": "human",
+  "selected_resource_actor": "gibboda",
+  "reason": "explicit_assignment",
+  "deterministic_tooling_assessment": "CI green; needs CODEOWNER specialist input",
+  "scope": "Review apply-path backup semantics",
+  "completion_criterion": "COMMENT review recorded on PR",
+  "stop_condition": "Reviewer records findings or declines scope",
+  "authorization": "CODEOWNER explicit_assignment on issue #12"
+}

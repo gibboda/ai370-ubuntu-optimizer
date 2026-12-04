@@ -38,6 +38,14 @@ jobs:
           df -h "$GITHUB_WORKSPACE"
           echo "$ImageOS $ImageVersion"
 
+      - name: Install portable Python test dependencies
+        shell: bash
+        run: |
+          # Avoid PEP 668 externally-managed-environment rejection on
+          # ubuntu-latest: install into a project venv, not system Python.
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r tests/requirements-portable.txt
+
       - name: Snapshot CI host drift canary
         shell: bash
         run: bash "$AI370_CI_ROOT/helpers/ci-host-drift-canary.sh" snapshot "${RUNNER_TEMP}/ci-host-canary.txt"
@@ -68,7 +76,7 @@ jobs:
         env:
           AI370_CI_NO_HOST_MUTATION: "1"
         run: |
-          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" python3 -m unittest \
+          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" .venv/bin/python -m unittest \
             tests.test_system_profile \
             tests.test_s1_m1_probe \
             tests.test_s1_m2_normalize \
@@ -97,16 +105,17 @@ jobs:
             tests.test_pr_governance_contract \
             tests.test_agent_cross_contract_consistency \
             tests.test_agent_contract_compatibility \
-            tests.test_agent_distribution_contract
+            tests.test_agent_distribution_contract \
+            tests.test_agent_governance_v5_candidate
 
       - name: Run multi-agent architecture conformance
         shell: bash
         env:
           AI370_CI_NO_HOST_MUTATION: "1"
         run: |
-          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" python3 -m unittest tests.test_agent_architecture_conformance
-          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" python3 -m unittest tests.test_agent_architecture_coverage
-          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" python3 -m unittest discover -s tests -p 'test_agent_architecture_mutations*.py'
+          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" .venv/bin/python -m unittest tests.test_agent_architecture_conformance
+          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" .venv/bin/python -m unittest tests.test_agent_architecture_coverage
+          bash "$AI370_CI_ROOT/bin/ci-as-test-user.sh" .venv/bin/python -m unittest discover -s tests -p 'test_agent_architecture_mutations*.py'
 
       - name: Run portable smoke tests
         shell: bash

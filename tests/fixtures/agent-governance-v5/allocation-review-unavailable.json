@@ -1,0 +1,10 @@
+{
+  "schema_version": 3,
+  "issue": "77",
+  "implementation_owner": "codex",
+  "risk": "high",
+  "acceptance_criteria": ["tests pass"],
+  "review_status": "unavailable",
+  "unavailable_reason": "Grok Build quota exhausted",
+  "codeowner_disposition": "Proceed with CODEOWNER review only; independent AI review waived for this PR."
+}

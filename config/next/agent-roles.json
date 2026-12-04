@@ -1,0 +1,50 @@
+{
+  "schema_version": 5,
+  "authority": "AGENTS.md",
+  "activation": "pending_coordinated_migration",
+  "roles": {
+    "coordinator": {
+      "provider": "dot",
+      "implementation_agent": false,
+      "default_access": "read_only"
+    },
+    "control_plane": {
+      "provider": "github"
+    },
+    "implementation": {
+      "default_provider": "grok_build",
+      "providers": [
+        "grok_build",
+        "codex",
+        "human"
+      ],
+      "max_active_owners": 1,
+      "native_dot_delegate": "codex"
+    },
+    "independent_review": {
+      "providers": [
+        "grok_build",
+        "codex",
+        "human"
+      ],
+      "exclude_implementer": true,
+      "advisory": true,
+      "merge_gate": false
+    },
+    "validation": {
+      "provider": "github_actions_and_repository_checks",
+      "deterministic": true
+    },
+    "merge_authority": {
+      "provider": "gibboda",
+      "human_final": true,
+      "ai_allowed": false
+    }
+  },
+  "invariants": {
+    "no_automatic_vendor_chaining": true,
+    "least_agent_principle": true,
+    "provider_quota_exhaustion_is_not_workflow_completion": true,
+    "hardware_evidence_required_when_applicable": true
+  }
+}

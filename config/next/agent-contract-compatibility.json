@@ -1,0 +1,23 @@
+{
+  "authority": "AGENTS.md",
+  "activation": "pending_coordinated_migration",
+  "contracts": {
+    "agent-roles.json": {
+      "active": 4,
+      "candidate": 5
+    },
+    "agent-work-allocation.schema.json": {
+      "active": 2,
+      "candidate": 3
+    },
+    "agent-escalation-record.schema.json": {
+      "active": 1,
+      "candidate": 2
+    },
+    "pr-governance.json": {
+      "active": 2,
+      "candidate": 3
+    }
+  },
+  "historical_records": "retain original schema interpretation"
+}
