@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Escalation v2 candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "issue",
+    "current_owner",
+    "selected_resource",
+    "reason",
+    "deterministic_tooling_assessment",
+    "scope",
+    "completion_criterion",
+    "stop_condition",
+    "authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "issue": {
+      "type": "string",
+      "minLength": 1
+    },
+    "current_owner": {
+      "enum": [
+        "grok_build",
+        "codex",
+        "human"
+      ]
+    },
+    "selected_resource": {
+      "enum": [
+        "grok_build",
+        "codex",
+        "human"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "capacity_failure",
+        "independent_review",
+        "specialist_gap",
+        "explicit_assignment"
+      ]
+    },
+    "deterministic_tooling_assessment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "completion_criterion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stop_condition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authorization": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "current_owner": {
+            "const": "grok_build"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "selected_resource": {
+            "not": {
+              "const": "grok_build"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "current_owner": {
+            "const": "codex"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "selected_resource": {
+            "not": {
+              "const": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "current_owner": {
+            "const": "human"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "selected_resource": {
+            "not": {
+              "const": "human"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
