@@ -27,13 +27,20 @@ Risk-based independent review (non-implementer)
 Final HEAD evidence + CODEOWNER authorization
     |
     v
-GitHub merge / issue reconciliation by Dot
+CODEOWNER @gibboda
+Final Human Review / Merge (no AI merge authority)
+    |
+    v
+Dot (conditional write only)
+Issue / project reconciliation when capability and authorization are verified
 ```
 
 GitHub remains the control plane throughout. Checks may run continuously.
 No direct Dot-to-Grok delegation is assumed. Codex delegation is
-conditional on verified setup. Review evidence, ownership and permissions
-must be verified independently of schema validity. See
+conditional on verified setup. Dot does not merge; reconciliation writes
+require separately verified capabilities and explicit authorization.
+Review evidence, ownership and permissions must be verified independently
+of schema validity. See
 [Candidate governance v5](AGENT-GOVERNANCE-V5.md) for validation details.
 The existing flow and configuration map below remain active until the
 coordinated activation PR merges.
