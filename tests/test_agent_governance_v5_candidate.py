@@ -1,194 +1,61 @@
-"""Deterministic candidate governance contract checks."""
+"""Deterministic candidate governance validation (Phase 2B)."""
+from __future__ import annotations
+
+import copy
+import importlib.util
 import json
-import re
+import sys
 import unittest
 from pathlib import Path
+
+_TESTS_DIR = Path(__file__).resolve().parent
+_VALIDATE_PATH = _TESTS_DIR / "candidate_governance_validate.py"
+_SPEC = importlib.util.spec_from_file_location("candidate_governance_validate", _VALIDATE_PATH)
+assert _SPEC and _SPEC.loader
+_VALIDATE = importlib.util.module_from_spec(_SPEC)
+sys.modules["candidate_governance_validate"] = _VALIDATE
+_SPEC.loader.exec_module(_VALIDATE)
+CandidateGovernanceContracts = _VALIDATE.CandidateGovernanceContracts
+normalize_github_actor = _VALIDATE.normalize_github_actor
+same_github_actor = _VALIDATE.same_github_actor
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config" / "next"
 FIXTURES = ROOT / "tests" / "fixtures" / "agent-governance-v5"
-COMMIT_SHA = re.compile(r"^[a-f0-9]{40}$")
+SUITE = "tests.test_agent_governance_v5_candidate"
+WORKFLOW_PATH = ROOT / ".github/workflows/portable-tests.yml"
+TESTS_README_PATH = ROOT / "tests/README.md"
+AGENTS_PATH = ROOT / "AGENTS.md"
 
 
-def _normalize_github_actor(value: object) -> str | None:
-    if not isinstance(value, str):
-        return None
-    normalized = value.strip()
-    if not normalized:
-        return None
-    return normalized.casefold()
-
-
-def _same_github_actor(left: object, right: object) -> bool:
-    left_norm = _normalize_github_actor(left)
-    right_norm = _normalize_github_actor(right)
-    return left_norm is not None and left_norm == right_norm
-
-
-def load(name):
+def load(name: str) -> dict:
     return json.loads((CONFIG / name).read_text(encoding="utf-8"))
 
 
-def load_fixture(name):
+def load_fixture(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def _matches_if(record: dict, condition: dict) -> bool:
-    props = condition.get("properties", {})
-    required = condition.get("required", [])
-    for key in required:
-        if key not in record:
-            return False
-    for key, rule in props.items():
-        if key not in record:
-            continue
-        value = record[key]
-        if "const" in rule and value != rule["const"]:
-            return False
-        if "enum" in rule and value not in rule["enum"]:
-            return False
-    return True
+def errors_contain(errors: list[str], *fragments: str) -> bool:
+    joined = "\n".join(errors)
+    return all(fragment in joined for fragment in fragments)
 
 
-def _enum_ok(value, prop_schema) -> bool:
-    if value is None:
-        return False
-    allowed = prop_schema.get("enum")
-    if allowed is not None:
-        return value in allowed
-    const = prop_schema.get("const")
-    if const is not None:
-        return value == const
-    not_rule = prop_schema.get("not", {})
-    if "const" in not_rule:
-        return value != not_rule["const"]
-    return True
-
-
-class CandidateSchemaValidator:
-    """Apply candidate allocation and escalation contracts without a JSON Schema engine."""
-
-    def __init__(self, allocation_schema: dict, escalation_schema: dict) -> None:
-        self.allocation_schema = allocation_schema
-        self.escalation_schema = escalation_schema
-
-    def allocation_errors(self, record: object) -> list[str]:
-        if not isinstance(record, dict):
-            return ["allocation record must be an object"]
-        schema = self.allocation_schema
-        errors: list[str] = []
-        allowed = set(schema["properties"])
-        extra = set(record) - allowed
-        if extra:
-            errors.append(f"unexpected properties: {sorted(extra)}")
-        for name in schema["required"]:
-            if name not in record:
-                errors.append(f"missing required property {name!r}")
-        props = schema["properties"]
-        if record.get("schema_version") != props["schema_version"]["const"]:
-            errors.append(f"schema_version must be {props['schema_version']['const']}")
-        for field in ("implementation_owner", "independent_reviewer", "review_status", "risk"):
-            if field not in record:
-                continue
-            if record[field] is None:
-                errors.append(f"{field} must not be null")
-            elif not _enum_ok(record[field], props[field]):
-                errors.append(f"{field} {record[field]!r} is not allowed")
-        criteria = record.get("acceptance_criteria")
-        if criteria is not None:
-            if not isinstance(criteria, list) or len(criteria) < 1:
-                errors.append("acceptance_criteria must be a non-empty array")
-        if "review_commit" in record:
-            review_commit = record["review_commit"]
-            if review_commit is None:
-                errors.append("review_commit must not be null")
-            elif not COMMIT_SHA.match(review_commit):
-                errors.append("review_commit must be a 40-character lowercase hex SHA")
-        for rule in schema["allOf"]:
-            if not _matches_if(record, rule.get("if", {})):
-                continue
-            then = rule["then"]
-            for name in then.get("required", []):
-                if name not in record:
-                    errors.append(f"missing required property {name!r}")
-                elif record[name] is None:
-                    errors.append(f"{name} must not be null")
-            then_props = then.get("properties", {})
-            for field, field_schema in then_props.items():
-                if field not in record:
-                    continue
-                if record[field] is None:
-                    errors.append(f"{field} must not be null")
-                elif not _enum_ok(record[field], field_schema):
-                    errors.append(f"{field} {record[field]!r} is not allowed for this record")
-        owner = record.get("implementation_owner")
-        reviewer = record.get("independent_reviewer")
-        if owner == "human" and reviewer == "human":
-            if _same_github_actor(
-                record.get("implementation_owner_actor"),
-                record.get("independent_reviewer_actor"),
-            ):
-                errors.append("human implementer and human reviewer must use distinct actor identities")
-        return errors
-
-    def escalation_errors(self, record: object) -> list[str]:
-        if not isinstance(record, dict):
-            return ["escalation record must be an object"]
-        schema = self.escalation_schema
-        errors: list[str] = []
-        allowed = set(schema["properties"])
-        extra = set(record) - allowed
-        if extra:
-            errors.append(f"unexpected properties: {sorted(extra)}")
-        for name in schema["required"]:
-            if name not in record:
-                errors.append(f"missing required property {name!r}")
-        props = schema["properties"]
-        if record.get("schema_version") != props["schema_version"]["const"]:
-            errors.append(f"schema_version must be {props['schema_version']['const']}")
-        for field in ("current_owner", "selected_resource"):
-            if field not in record:
-                continue
-            if record[field] is None:
-                errors.append(f"{field} must not be null")
-            elif not _enum_ok(record[field], props[field]):
-                errors.append(f"{field} {record[field]!r} is not allowed")
-        for rule in schema["allOf"]:
-            if not _matches_if(record, rule.get("if", {})):
-                continue
-            then = rule["then"]
-            for name in then.get("required", []):
-                if name not in record:
-                    errors.append(f"missing required property {name!r}")
-                elif record[name] is None:
-                    errors.append(f"{name} must not be null")
-            then_props = then.get("properties", {})
-            for field, field_schema in then_props.items():
-                if field not in record:
-                    continue
-                if record[field] is None:
-                    errors.append(f"{field} must not be null")
-                elif not _enum_ok(record[field], field_schema):
-                    errors.append(f"{field} {record[field]!r} is not allowed for this record")
-        current = record.get("current_owner")
-        selected = record.get("selected_resource")
-        if current == "human" and selected == "human":
-            if _same_github_actor(
-                record.get("current_owner_actor"),
-                record.get("selected_resource_actor"),
-            ):
-                errors.append("human current_owner and human selected_resource must use distinct actor identities")
-        return errors
-
-
-class CandidateGovernanceTests(unittest.TestCase):
+class CandidateGovernanceStructuralTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.allocation_schema = load("agent-work-allocation.schema.json")
-        cls.escalation_schema = load("agent-escalation-record.schema.json")
-        cls.validator = CandidateSchemaValidator(cls.allocation_schema, cls.escalation_schema)
+        cls.contracts = CandidateGovernanceContracts.load()
+        cls.allocation_schema = cls.contracts.allocation_schema
+        cls.escalation_schema = cls.contracts.escalation_schema
 
-    def test_roles(self):
+    def test_candidate_schemas_are_valid_json_schema(self) -> None:
+        errors = CandidateGovernanceContracts.collect_schema_meta_errors(
+            self.allocation_schema,
+            self.escalation_schema,
+        )
+        self.assertEqual(errors, [])
+
+    def test_roles(self) -> None:
         roles = load("agent-roles.json")["roles"]
         self.assertFalse(roles["coordinator"]["implementation_agent"])
         self.assertEqual(roles["implementation"]["default_provider"], "grok_build")
@@ -196,8 +63,7 @@ class CandidateGovernanceTests(unittest.TestCase):
         self.assertTrue(roles["independent_review"]["exclude_implementer"])
         self.assertFalse(roles["merge_authority"]["ai_allowed"])
 
-    def test_allocation_excludes_each_ai_owner_from_review(self):
-        schema = self.allocation_schema
+    def test_allocation_excludes_each_ai_owner_from_review(self) -> None:
         owners = ("grok_build", "codex")
         for owner in owners:
             with self.subTest(owner=owner):
@@ -213,14 +79,13 @@ class CandidateGovernanceTests(unittest.TestCase):
                             }
                         },
                     },
-                    schema["allOf"],
+                    self.allocation_schema["allOf"],
                 )
 
-    def test_human_implementer_requires_actor_not_provider_ban(self):
-        schema = self.allocation_schema
+    def test_human_implementer_requires_actor_not_provider_ban(self) -> None:
         human_rules = [
             rule
-            for rule in schema["allOf"]
+            for rule in self.allocation_schema["allOf"]
             if rule.get("if", {}).get("properties", {}).get("implementation_owner", {}).get("const")
             == "human"
         ]
@@ -231,14 +96,14 @@ class CandidateGovernanceTests(unittest.TestCase):
             human_rules[0]["then"].get("properties", {}).get("independent_reviewer", {}),
         )
 
-    def test_risk_and_merge(self):
+    def test_risk_and_merge(self) -> None:
         policy = load("pr-governance.json")
         self.assertEqual(policy["review"]["required_attempt_risk"], ["high", "critical"])
         self.assertTrue(policy["review"]["unavailable_requires_codeowner_disposition"])
         self.assertTrue(policy["validation"]["physical_evidence_when_applicable"])
         self.assertFalse(policy["merge"]["ai_allowed"])
 
-    def test_candidate_versions(self):
+    def test_candidate_versions(self) -> None:
         manifest = load("agent-contract-compatibility.json")
         for name, versions in manifest["contracts"].items():
             contract = load(name)
@@ -248,110 +113,208 @@ class CandidateGovernanceTests(unittest.TestCase):
             self.assertEqual(version, versions["candidate"])
             self.assertGreater(version, versions["active"])
 
-    def test_valid_high_risk_completed_review_fixture(self):
-        record = load_fixture("allocation-high-review-completed.json")
-        self.assertEqual(self.validator.allocation_errors(record), [])
+    def test_candidate_suite_registered_in_portable_ci_and_docs(self) -> None:
+        workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
+        readme = TESTS_README_PATH.read_text(encoding="utf-8")
+        agents = AGENTS_PATH.read_text(encoding="utf-8")
+        self.assertIn(SUITE, workflow)
+        self.assertIn(SUITE, readme)
+        self.assertIn(SUITE, agents)
+        self.assertIn("tests/requirements-portable.txt", workflow)
 
-    def test_valid_human_to_human_review_request_fixture(self):
-        record = load_fixture("allocation-human-review-requested.json")
-        self.assertEqual(self.validator.allocation_errors(record), [])
 
-    def test_valid_unavailable_review_requires_disposition_fixture(self):
-        record = load_fixture("allocation-review-unavailable.json")
-        self.assertEqual(self.validator.allocation_errors(record), [])
+class CandidateGovernanceInstanceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.contracts = CandidateGovernanceContracts.load()
 
-    def test_high_risk_requested_without_reviewer_rejected(self):
+    def test_positive_fixtures_validate(self) -> None:
+        allocation_names = (
+            "allocation-high-review-completed.json",
+            "allocation-human-review-requested.json",
+            "allocation-review-unavailable.json",
+        )
+        for name in allocation_names:
+            with self.subTest(fixture=name):
+                self.assertEqual(self.contracts.allocation_errors(load_fixture(name)), [])
+        for name in ("escalation-human-to-human.json", "escalation-grok-to-codex.json"):
+            with self.subTest(fixture=name):
+                self.assertEqual(self.contracts.escalation_errors(load_fixture(name)), [])
+
+    def test_high_risk_requested_without_reviewer_rejected(self) -> None:
         record = load_fixture("allocation-high-review-completed.json")
         record["review_status"] = "requested"
-        del record["independent_reviewer"]
-        del record["review_commit"]
-        errors = self.validator.allocation_errors(record)
-        self.assertIn("missing required property 'independent_reviewer'", errors)
+        record.pop("independent_reviewer", None)
+        record.pop("review_commit", None)
+        errors = self.contracts.allocation_errors(record)
+        self.assertTrue(errors_contain(errors, "independent_reviewer"))
 
-    def test_high_risk_unavailable_without_disposition_rejected(self):
+    def test_high_risk_unavailable_without_disposition_rejected(self) -> None:
         record = load_fixture("allocation-review-unavailable.json")
-        del record["codeowner_disposition"]
-        errors = self.validator.allocation_errors(record)
-        self.assertIn("missing required property 'codeowner_disposition'", errors)
+        record.pop("codeowner_disposition", None)
+        errors = self.contracts.allocation_errors(record)
+        self.assertTrue(errors_contain(errors, "codeowner_disposition"))
 
-    def test_implementer_cannot_review_same_ai_provider(self):
+    def test_implementer_cannot_review_same_ai_provider(self) -> None:
         for owner in ("grok_build", "codex"):
             with self.subTest(owner=owner):
                 record = load_fixture("allocation-high-review-completed.json")
                 record["implementation_owner"] = owner
                 record["independent_reviewer"] = owner
-                errors = self.validator.allocation_errors(record)
-                self.assertTrue(
-                    any("independent_reviewer" in err and "not allowed" in err for err in errors)
-                )
+                errors = self.contracts.allocation_errors(record)
+                self.assertTrue(errors)
 
-    def test_human_self_review_rejected_by_actor_identity(self):
+    def test_human_self_review_rejected_by_actor_identity(self) -> None:
         record = load_fixture("allocation-human-review-requested.json")
         record["independent_reviewer_actor"] = record["implementation_owner_actor"]
-        errors = self.validator.allocation_errors(record)
+        errors = self.contracts.allocation_errors(record)
         self.assertIn(
             "human implementer and human reviewer must use distinct actor identities",
             errors,
         )
 
-    def test_human_self_review_rejected_for_case_and_whitespace_actor_variants(self):
+    def test_human_self_review_rejected_for_case_and_whitespace_actor_variants(self) -> None:
         record = load_fixture("allocation-human-review-requested.json")
         record["implementation_owner_actor"] = " Contributor-A "
         record["independent_reviewer_actor"] = "contributor-a"
-        errors = self.validator.allocation_errors(record)
-        self.assertIn(
-            "human implementer and human reviewer must use distinct actor identities",
-            errors,
+        errors = self.contracts.allocation_errors(record)
+        self.assertTrue(
+            errors_contain(errors, "implementation_owner_actor", "whitespace")
+            or "distinct actor identities" in "\n".join(errors)
         )
 
-    def test_null_review_fields_rejected(self):
+    def test_null_and_invalid_enum_values_rejected(self) -> None:
         record = load_fixture("allocation-high-review-completed.json")
         record["review_status"] = None
-        self.assertIn("review_status must not be null", self.validator.allocation_errors(record))
+        self.assertTrue(self.contracts.allocation_errors(record))
         record = load_fixture("allocation-high-review-completed.json")
         record["review_commit"] = None
-        self.assertIn("review_commit must not be null", self.validator.allocation_errors(record))
-
-    def test_completed_review_requires_commit_and_reviewer(self):
+        self.assertTrue(self.contracts.allocation_errors(record))
         record = load_fixture("allocation-high-review-completed.json")
-        del record["review_commit"]
-        self.assertIn(
-            "missing required property 'review_commit'",
-            self.validator.allocation_errors(record),
-        )
+        record["risk"] = "severe"
+        self.assertTrue(self.contracts.allocation_errors(record))
 
-    def test_valid_escalation_fixtures(self):
-        for name in ("escalation-human-to-human.json", "escalation-grok-to-codex.json"):
-            with self.subTest(fixture=name):
-                record = load_fixture(name)
-                self.assertEqual(self.validator.escalation_errors(record), [])
+    def test_completed_review_requires_commit(self) -> None:
+        record = load_fixture("allocation-high-review-completed.json")
+        record.pop("review_commit", None)
+        errors = self.contracts.allocation_errors(record)
+        self.assertTrue(errors_contain(errors, "review_commit"))
 
-    def test_escalation_rejects_same_ai_resource(self):
+    def test_whitespace_only_text_fields_rejected(self) -> None:
+        record = load_fixture("allocation-review-unavailable.json")
+        record["codeowner_disposition"] = "                         "
+        errors = self.contracts.allocation_errors(record)
+        self.assertTrue(errors)
+
+    def test_short_or_meaningless_disposition_rejected(self) -> None:
+        record = load_fixture("allocation-review-unavailable.json")
+        record["codeowner_disposition"] = "123456789012345678901234"
+        errors = self.contracts.allocation_errors(record)
+        self.assertTrue(errors_contain(errors, "alphabetic"))
+
+    def test_escalation_rejects_same_ai_resource(self) -> None:
         record = load_fixture("escalation-grok-to-codex.json")
         record["selected_resource"] = "grok_build"
-        errors = self.validator.escalation_errors(record)
-        self.assertTrue(
-            any("selected_resource" in err and "not allowed" in err for err in errors)
-        )
+        self.assertTrue(self.contracts.escalation_errors(record))
 
-    def test_escalation_human_self_target_rejected_by_actor_identity(self):
+    def test_escalation_human_self_target_rejected_by_actor_identity(self) -> None:
         record = load_fixture("escalation-human-to-human.json")
         record["selected_resource_actor"] = record["current_owner_actor"]
-        errors = self.validator.escalation_errors(record)
+        errors = self.contracts.escalation_errors(record)
         self.assertIn(
             "human current_owner and human selected_resource must use distinct actor identities",
             errors,
         )
 
-    def test_escalation_human_self_target_rejected_for_case_variant_actors(self):
+    def test_escalation_human_self_target_rejected_for_case_variant_actors(self) -> None:
         record = load_fixture("escalation-human-to-human.json")
         record["current_owner_actor"] = "GIBBODA"
         record["selected_resource_actor"] = "gibboda"
-        errors = self.validator.escalation_errors(record)
+        errors = self.contracts.escalation_errors(record)
         self.assertIn(
             "human current_owner and human selected_resource must use distinct actor identities",
             errors,
         )
+
+    def test_actor_normalization_helpers(self) -> None:
+        self.assertEqual(normalize_github_actor(" GiBbOdA "), "gibboda")
+        self.assertIsNone(normalize_github_actor("   "))
+        self.assertTrue(same_github_actor("contributor-a", "Contributor-A"))
+
+
+class CandidateGovernanceMutationTests(unittest.TestCase):
+    """Mutation cases derived from historical Bugbot and Copilot review findings."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.contracts = CandidateGovernanceContracts.load()
+
+    def _mutate_allocation(self, base: str, mutator) -> list[str]:
+        record = copy.deepcopy(load_fixture(base))
+        mutator(record)
+        return self.contracts.allocation_errors(record)
+
+    def test_mutations_fail_closed(self) -> None:
+        cases = [
+            (
+                "allocation-high-review-completed.json",
+                lambda r: r.update({"review_status": "requested", "independent_reviewer": None}),
+                ("not one of",),
+            ),
+            (
+                "allocation-review-unavailable.json",
+                lambda r: r.pop("codeowner_disposition", None),
+                ("codeowner_disposition",),
+            ),
+            (
+                "allocation-high-review-completed.json",
+                lambda r: r.update({"implementation_owner": "grok_build", "independent_reviewer": "grok_build"}),
+                (),
+            ),
+            (
+                "allocation-human-review-requested.json",
+                lambda r: r.update({"independent_reviewer_actor": r["implementation_owner_actor"]}),
+                ("distinct actor identities",),
+            ),
+            (
+                "allocation-high-review-completed.json",
+                lambda r: r.update({"implementation_owner": "human"}),
+                ("implementation_owner_actor",),
+            ),
+            (
+                "allocation-high-review-completed.json",
+                lambda r: r.update({"review_status": None}),
+                (),
+            ),
+        ]
+        for base, mutator, fragments in cases:
+            with self.subTest(base=base):
+                errors = self._mutate_allocation(base, mutator)
+                self.assertTrue(errors, msg=f"expected errors for mutation of {base}")
+                if fragments:
+                    self.assertTrue(errors_contain(errors, *fragments), msg="\n".join(errors))
+
+    def test_corrupted_allocation_schema_fails_meta_validation(self) -> None:
+        corrupted = copy.deepcopy(self.contracts.allocation_schema)
+        corrupted["properties"]["issue"] = {
+            "type": "string",
+            "exclusiveMaximum": "not-a-number",
+        }
+        errors = CandidateGovernanceContracts.collect_schema_meta_errors(
+            corrupted,
+            self.contracts.escalation_schema,
+        )
+        self.assertTrue(errors)
+
+    def test_boundary_low_risk_skips_review_fields(self) -> None:
+        record = {
+            "schema_version": 3,
+            "issue": "1",
+            "implementation_owner": "grok_build",
+            "risk": "low",
+            "acceptance_criteria": ["documented"],
+        }
+        self.assertEqual(self.contracts.allocation_errors(record), [])
 
 
 if __name__ == "__main__":

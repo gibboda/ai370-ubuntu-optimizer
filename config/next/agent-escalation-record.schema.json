@@ -15,13 +15,22 @@
     "stop_condition",
     "authorization"
   ],
+  "$defs": {
+    "trimmedNonemptyString": {
+      "type": "string",
+      "pattern": "^(?:[^\\s].*[^\\s]|[^\\s])$"
+    },
+    "githubActorLogin": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+    }
+  },
   "properties": {
     "schema_version": {
       "const": 2
     },
     "issue": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/trimmedNonemptyString"
     },
     "current_owner": {
       "enum": [
@@ -31,8 +40,7 @@
       ]
     },
     "current_owner_actor": {
-      "type": "string",
-      "minLength": 1,
+      "$ref": "#/$defs/githubActorLogin",
       "description": "GitHub identity when current_owner is human."
     },
     "selected_resource": {
@@ -43,8 +51,7 @@
       ]
     },
     "selected_resource_actor": {
-      "type": "string",
-      "minLength": 1,
+      "$ref": "#/$defs/githubActorLogin",
       "description": "GitHub identity when selected_resource is human."
     },
     "reason": {
@@ -56,24 +63,19 @@
       ]
     },
     "deterministic_tooling_assessment": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/trimmedNonemptyString"
     },
     "scope": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/trimmedNonemptyString"
     },
     "completion_criterion": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/trimmedNonemptyString"
     },
     "stop_condition": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/trimmedNonemptyString"
     },
     "authorization": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/trimmedNonemptyString"
     }
   },
   "allOf": [

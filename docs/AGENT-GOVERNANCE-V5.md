@@ -29,12 +29,19 @@ provider level. High and critical risk allocations require
 `unavailable_reason` and `codeowner_disposition` when PR governance
 marks disposition mandatory.
 
-## Review status (candidate staging)
+## Phase 2B validation (candidate staging)
 
-Bugbot and Copilot review findings for the v5 staging branch are
-addressed in schema and fixture-backed tests under
-`tests/test_agent_governance_v5_candidate.py`. Candidate tests remain
-offline until coordinated migration wires them into CI.
+Candidate instance validation uses `jsonschema.Draft202012Validator` via
+`tests/candidate_governance_validate.py`. Schemas in `config/next/` are
+meta-validated before instances. JSON Schema enforces types, enums,
+trimmed non-empty strings, GitHub login patterns, and conditional review
+requirements. Semantic checks (canonical actor form, case-insensitive
+self-review/self-escalation bans, and meaningful CODEOWNER disposition)
+run after schema validation.
+
+Portable CI runs `tests.test_agent_governance_v5_candidate` with the
+pinned `jsonschema` dependency in `tests/requirements-portable.txt`.
+This does not copy `config/next/` over active `config/` contracts.
 
 Activation requires synchronized AGENTS.md, architecture documentation,
 overlays, compatibility and coverage manifests, consumers, issue and PR
