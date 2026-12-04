@@ -1,0 +1,30 @@
+{
+  "schema_version": 3,
+  "authority": "AGENTS.md",
+  "activation": "pending_coordinated_migration",
+  "target_branch": "main",
+  "review": {
+    "required_attempt_risk": [
+      "high",
+      "critical"
+    ],
+    "optional_risk": [
+      "low",
+      "standard"
+    ],
+    "advisory": true,
+    "exclude_implementer": true,
+    "unavailable_requires_codeowner_disposition": true,
+    "review_commit_must_match_final_head": true
+  },
+  "validation": {
+    "final_checks_required": true,
+    "physical_evidence_when_applicable": true,
+    "critical_host_changes_require_explicit_approval": true
+  },
+  "merge": {
+    "codeowner": "gibboda",
+    "ai_allowed": false,
+    "preserve_existing_ruleset": true
+  }
+}

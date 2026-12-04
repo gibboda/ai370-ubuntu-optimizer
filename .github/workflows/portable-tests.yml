@@ -31,10 +31,18 @@ jobs:
           df -h "$GITHUB_WORKSPACE"
           echo "$ImageOS $ImageVersion"
 
+      - name: Install portable Python test dependencies
+        shell: bash
+        run: |
+          # Avoid PEP 668 externally-managed-environment rejection on
+          # ubuntu-latest: install into a project venv, not system Python.
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r tests/requirements-portable.txt
+
       - name: Run portable unit tests
         shell: bash
         run: |
-          python3 -m unittest \
+          .venv/bin/python -m unittest \
             tests.test_system_profile \
             tests.test_s1_m1_probe \
             tests.test_s1_m2_normalize \
@@ -63,14 +71,15 @@ jobs:
             tests.test_pr_governance_contract \
             tests.test_agent_cross_contract_consistency \
             tests.test_agent_contract_compatibility \
-            tests.test_agent_distribution_contract
+            tests.test_agent_distribution_contract \
+            tests.test_agent_governance_v5_candidate
 
       - name: Run multi-agent architecture conformance
         shell: bash
         run: |
-          python3 -m unittest tests.test_agent_architecture_conformance
-          python3 -m unittest tests.test_agent_architecture_coverage
-          python3 -m unittest discover -s tests -p 'test_agent_architecture_mutations*.py'
+          .venv/bin/python -m unittest tests.test_agent_architecture_conformance
+          .venv/bin/python -m unittest tests.test_agent_architecture_coverage
+          .venv/bin/python -m unittest discover -s tests -p 'test_agent_architecture_mutations*.py'
 
       - name: Run portable smoke tests
         shell: bash

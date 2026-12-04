@@ -1,0 +1,2 @@
+# Portable unittest dependencies (offline-friendly pins for CI and local runs).
+jsonschema==4.23.0

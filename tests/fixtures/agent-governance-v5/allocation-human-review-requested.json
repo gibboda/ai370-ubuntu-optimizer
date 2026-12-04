@@ -1,0 +1,11 @@
+{
+  "schema_version": 3,
+  "issue": "99",
+  "implementation_owner": "human",
+  "implementation_owner_actor": "contributor-a",
+  "risk": "critical",
+  "acceptance_criteria": ["documented approval"],
+  "review_status": "requested",
+  "independent_reviewer": "human",
+  "independent_reviewer_actor": "gibboda"
+}
