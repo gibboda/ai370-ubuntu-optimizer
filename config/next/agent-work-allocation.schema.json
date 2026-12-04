@@ -11,9 +11,9 @@
     "acceptance_criteria"
   ],
   "$defs": {
-    "trimmedNonemptyString": {
+    "singleLineTrimmedNonempty": {
       "type": "string",
-      "pattern": "^(?:[^\\s].*[^\\s]|[^\\s])$"
+      "pattern": "\\A[^\\s\\n\\r](?:[^\\n\\r]*[^\\s\\n\\r])?\\Z|\\A[^\\s\\n\\r]\\Z"
     },
     "githubActorLogin": {
       "type": "string",
@@ -21,8 +21,7 @@
     },
     "meaningfulRecordedDecision": {
       "type": "string",
-      "minLength": 24,
-      "pattern": "^(?:[^\\s].*[^\\s]|[^\\s])$"
+      "minLength": 24
     }
   },
   "properties": {
@@ -30,7 +29,7 @@
       "const": 3
     },
     "issue": {
-      "$ref": "#/$defs/trimmedNonemptyString"
+      "$ref": "#/$defs/singleLineTrimmedNonempty"
     },
     "implementation_owner": {
       "enum": [
@@ -55,7 +54,7 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/trimmedNonemptyString"
+        "$ref": "#/$defs/singleLineTrimmedNonempty"
       }
     },
     "independent_reviewer": {

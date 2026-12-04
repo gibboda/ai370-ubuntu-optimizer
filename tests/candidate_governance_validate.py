@@ -35,6 +35,32 @@ def normalize_github_actor(value: Any) -> str | None:
     return stripped.casefold()
 
 
+def actor_identity_key(value: Any) -> str | None:
+    """Map actor values to a comparable identity key.
+
+    Returns ``""`` for whitespace-only values, a casefolded login for valid
+    logins, and ``None`` for invalid non-blank values.
+    """
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    if not stripped:
+        return ""
+    if GITHUB_LOGIN.fullmatch(stripped):
+        return stripped.casefold()
+    return None
+
+
+def actors_represent_same_identity(left: Any, right: Any) -> bool:
+    left_key = actor_identity_key(left)
+    right_key = actor_identity_key(right)
+    if left_key is not None and right_key is not None:
+        return left_key == right_key
+    if isinstance(left, str) and isinstance(right, str):
+        return left.strip().casefold() == right.strip().casefold()
+    return False
+
+
 def same_github_actor(left: Any, right: Any) -> bool:
     left_norm = normalize_github_actor(left)
     right_norm = normalize_github_actor(right)
@@ -115,6 +141,18 @@ def _dedupe_sorted(messages: Iterable[str]) -> list[str]:
     return sorted(dict.fromkeys(messages))
 
 
+def _trimmed_text_errors(value: Any, field: str, *, allow_multiline: bool) -> list[str]:
+    if not isinstance(value, str):
+        return [f"{field} must be a string"]
+    if value != value.strip():
+        return [f"{field} must not include leading or trailing whitespace"]
+    if not value:
+        return [f"{field} must not be empty"]
+    if not allow_multiline and re.search(r"[\n\r]", value):
+        return [f"{field} must be a single line"]
+    return []
+
+
 def _meaningful_recorded_decision_errors(value: Any, field: str) -> list[str]:
     if not isinstance(value, str):
         return [f"{field} must be a string"]
@@ -151,6 +189,14 @@ def _forbidden_actor_field(record: dict[str, Any], provider_field: str, actor_fi
 
 def _allocation_semantic_errors(record: dict[str, Any]) -> list[str]:
     errors: list[str] = []
+    if "issue" in record:
+        errors.extend(_trimmed_text_errors(record["issue"], "issue", allow_multiline=False))
+    criteria = record.get("acceptance_criteria")
+    if isinstance(criteria, list):
+        for index, item in enumerate(criteria):
+            errors.extend(
+                _trimmed_text_errors(item, f"acceptance_criteria[{index}]", allow_multiline=False)
+            )
     errors.extend(_forbidden_actor_field(record, "implementation_owner", "implementation_owner_actor"))
     errors.extend(_forbidden_actor_field(record, "independent_reviewer", "independent_reviewer_actor"))
 
@@ -160,7 +206,7 @@ def _allocation_semantic_errors(record: dict[str, Any]) -> list[str]:
         errors.extend(_actor_field_errors(record["independent_reviewer_actor"], "independent_reviewer_actor"))
 
     if record.get("implementation_owner") == "human" and record.get("independent_reviewer") == "human":
-        if same_github_actor(
+        if actors_represent_same_identity(
             record.get("implementation_owner_actor"),
             record.get("independent_reviewer_actor"),
         ):
@@ -188,8 +234,21 @@ def _escalation_semantic_errors(record: dict[str, Any]) -> list[str]:
         errors.extend(_actor_field_errors(record["selected_resource_actor"], "selected_resource_actor"))
 
     if record.get("current_owner") == "human" and record.get("selected_resource") == "human":
-        if same_github_actor(record.get("current_owner_actor"), record.get("selected_resource_actor")):
+        if actors_represent_same_identity(
+            record.get("current_owner_actor"),
+            record.get("selected_resource_actor"),
+        ):
             errors.append(
                 "human current_owner and human selected_resource must use distinct actor identities"
             )
+
+    for field in (
+        "deterministic_tooling_assessment",
+        "scope",
+        "completion_criterion",
+        "stop_condition",
+        "authorization",
+    ):
+        if field in record:
+            errors.extend(_trimmed_text_errors(record[field], field, allow_multiline=True))
     return errors

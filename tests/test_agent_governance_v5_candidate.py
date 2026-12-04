@@ -243,6 +243,28 @@ class CandidateGovernanceInstanceTests(unittest.TestCase):
         self.assertIsNone(normalize_github_actor("   "))
         self.assertTrue(same_github_actor("contributor-a", "Contributor-A"))
 
+    def test_blank_whitespace_human_actors_reject_self_review(self) -> None:
+        record = load_fixture("allocation-human-review-requested.json")
+        record["implementation_owner_actor"] = "   "
+        record["independent_reviewer_actor"] = "\t"
+        errors = self.contracts.allocation_errors(record)
+        self.assertIn("distinct actor identities", "\n".join(errors))
+
+    def test_multiline_escalation_scope_accepted(self) -> None:
+        record = load_fixture("escalation-human-to-human.json")
+        record["scope"] = "Line one\nLine two"
+        self.assertEqual(self.contracts.escalation_errors(record), [])
+
+    def test_invalid_escalation_reason_rejected(self) -> None:
+        record = load_fixture("escalation-grok-to-codex.json")
+        record["reason"] = "not_a_reason"
+        self.assertTrue(self.contracts.escalation_errors(record))
+
+    def test_issue_with_trailing_newline_rejected(self) -> None:
+        record = load_fixture("allocation-high-review-completed.json")
+        record["issue"] = "42\n"
+        self.assertTrue(self.contracts.allocation_errors(record))
+
 
 class CandidateGovernanceMutationTests(unittest.TestCase):
     """Mutation cases derived from historical Bugbot and Copilot review findings."""

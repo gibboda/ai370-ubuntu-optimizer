@@ -16,9 +16,13 @@
     "authorization"
   ],
   "$defs": {
-    "trimmedNonemptyString": {
+    "singleLineTrimmedNonempty": {
       "type": "string",
-      "pattern": "^(?:[^\\s].*[^\\s]|[^\\s])$"
+      "pattern": "\\A[^\\s\\n\\r](?:[^\\n\\r]*[^\\s\\n\\r])?\\Z|\\A[^\\s\\n\\r]\\Z"
+    },
+    "multilineTrimmedText": {
+      "type": "string",
+      "minLength": 1
     },
     "githubActorLogin": {
       "type": "string",
@@ -30,7 +34,7 @@
       "const": 2
     },
     "issue": {
-      "$ref": "#/$defs/trimmedNonemptyString"
+      "$ref": "#/$defs/singleLineTrimmedNonempty"
     },
     "current_owner": {
       "enum": [
@@ -63,19 +67,19 @@
       ]
     },
     "deterministic_tooling_assessment": {
-      "$ref": "#/$defs/trimmedNonemptyString"
+      "$ref": "#/$defs/multilineTrimmedText"
     },
     "scope": {
-      "$ref": "#/$defs/trimmedNonemptyString"
+      "$ref": "#/$defs/multilineTrimmedText"
     },
     "completion_criterion": {
-      "$ref": "#/$defs/trimmedNonemptyString"
+      "$ref": "#/$defs/multilineTrimmedText"
     },
     "stop_condition": {
-      "$ref": "#/$defs/trimmedNonemptyString"
+      "$ref": "#/$defs/multilineTrimmedText"
     },
     "authorization": {
-      "$ref": "#/$defs/trimmedNonemptyString"
+      "$ref": "#/$defs/multilineTrimmedText"
     }
   },
   "allOf": [
