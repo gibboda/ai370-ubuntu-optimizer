@@ -42,8 +42,9 @@ requirements. Semantic checks (canonical actor form, case-insensitive
 self-review/self-escalation bans, and meaningful CODEOWNER disposition)
 run after schema validation.
 
-Portable CI runs `tests.test_agent_governance_v5_candidate` with the
-pinned `jsonschema` dependency in `tests/requirements-portable.txt`.
+Portable CI runs `tests.test_agent_governance_v5_candidate` and
+`tests.test_agent_governance_v5_permissions` with the pinned
+`jsonschema` dependency in `tests/requirements-portable.txt`.
 This does not copy `config/next/` over active `config/` contracts.
 
 Activation requires synchronized AGENTS.md, architecture documentation,

@@ -716,6 +716,9 @@ class RepositoryInstructionsTests(unittest.TestCase):
         self.assertIn("tests.test_agent_governance_v5_candidate", portable_tests)
         self.assertIn("tests.test_agent_governance_v5_candidate", self.agent_instructions)
         self.assertIn("tests.test_agent_governance_v5_candidate", tests_readme)
+        self.assertIn("tests.test_agent_governance_v5_permissions", portable_tests)
+        self.assertIn("tests.test_agent_governance_v5_permissions", self.agent_instructions)
+        self.assertIn("tests.test_agent_governance_v5_permissions", tests_readme)
         self.assertIn("tests.test_agent_architecture_conformance", portable_tests)
         self.assertIn("tests.test_agent_architecture_conformance", self.agent_instructions)
         self.assertIn("tests.test_agent_architecture_conformance", tests_readme)
@@ -734,6 +737,7 @@ class RepositoryInstructionsTests(unittest.TestCase):
         self.assertIn("tests.test_agent_contract_compatibility", workflow_modules)
         self.assertIn("tests.test_agent_distribution_contract", workflow_modules)
         self.assertIn("tests.test_agent_governance_v5_candidate", workflow_modules)
+        self.assertIn("tests.test_agent_governance_v5_permissions", workflow_modules)
         self.assertIn("tests.test_agent_architecture_conformance", workflow_modules)
 
         self.assertIn(
