@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "authority": "AGENTS.md",
+  "activation": "pending_coordinated_migration",
+  "package": "multi-agent-architecture",
+  "package_version": 2,
+  "source_repository": "gibboda/ai370-ubuntu-optimizer",
+  "source_ref": null,
+  "source_pin_status": "pending_release_commit",
+  "distribution_enabled": false,
+  "managed_files": [
+    "config/next/agent-roles.json",
+    "config/next/agent-escalation-record.schema.json",
+    "config/next/agent-work-allocation.schema.json",
+    "config/next/agent-credential-capabilities.json",
+    "config/next/agent-mcp-contract.json"
+  ]
+}
