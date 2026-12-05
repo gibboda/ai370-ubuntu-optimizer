@@ -17,6 +17,22 @@
     "pr-governance.json": {
       "active": 2,
       "candidate": 3
+    },
+    "agent-credential-capabilities.json": {
+      "active": 1,
+      "candidate": 2
+    },
+    "agent-mcp-contract.json": {
+      "active": 1,
+      "candidate": 2
+    },
+    "agent-distribution.json": {
+      "active": 1,
+      "candidate": 2
+    },
+    "agent-distribution-lock.json": {
+      "active": 1,
+      "candidate": 2
     }
   },
   "historical_records": "retain original schema interpretation"

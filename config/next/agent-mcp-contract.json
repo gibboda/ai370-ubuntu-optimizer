@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "authority": "AGENTS.md",
+  "activation": "pending_coordinated_migration",
+  "capability_contract": "config/next/agent-credential-capabilities.json",
+  "clients": {
+    "dot": {
+      "configuration": "unverified",
+      "write_enabled": false
+    },
+    "grok_build": {
+      "configuration": "tracked",
+      "path": ".grok/config.toml",
+      "readonly_header": "true",
+      "write_enabled": false
+    },
+    "codex": {
+      "configuration": "environment_dependent_unverified",
+      "write_enabled": false
+    }
+  },
+  "live_write_probe": false
+}
