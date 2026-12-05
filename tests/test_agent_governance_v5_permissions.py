@@ -76,6 +76,41 @@ class CandidatePermissionTests(unittest.TestCase):
     def test_distribution_is_not_enabled(self):
         manifest = load("agent-distribution.json")
         lock = load("agent-distribution-lock.json")
+        compatibility = load("agent-contract-compatibility.json")
+        portable = set(manifest["portable"])
+        local = set(manifest["repository_local"])
+        required_portable = {
+            "config/next/agent-roles.json",
+            "config/next/agent-escalation-record.schema.json",
+            "config/next/agent-work-allocation.schema.json",
+            "config/next/agent-credential-capabilities.json",
+            "config/next/agent-mcp-contract.json",
+        }
+        protected_local = {
+            "AGENTS.md",
+            "config/next/pr-governance.json",
+            "config/next/agent-contract-compatibility.json",
+        }
+        syncable_contracts = {
+            f"config/next/{name}"
+            for name in compatibility["contracts"]
+            if name
+            not in (
+                "pr-governance.json",
+                "agent-distribution.json",
+                "agent-distribution-lock.json",
+            )
+        }
+
+        self.assertTrue(portable)
+        self.assertTrue(local)
+        self.assertFalse(portable & local)
+        self.assertTrue(required_portable <= portable)
+        self.assertTrue(protected_local <= local)
+        self.assertTrue(syncable_contracts <= portable)
+        for path in protected_local:
+            self.assertNotIn(path, portable)
+
         self.assertEqual(manifest["portable"], lock["managed_files"])
         self.assertEqual(manifest["package_version"], lock["package_version"])
         self.assertIs(lock["distribution_enabled"], False)
