@@ -10,7 +10,7 @@ bash tests/smoke_stage2_platform.sh
 bash tests/smoke_tier2.sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r tests/requirements-portable.txt
-.venv/bin/python -m unittest tests.test_system_profile tests.test_s1_m1_probe tests.test_s1_m2_normalize tests.test_s1_m3_classify tests.test_s1_m4_capabilities tests.test_s1_m5_publish tests.test_capability_ladder tests.test_s2_visibility_schemas tests.test_s2_m3_gpu_visibility tests.test_s2_m4_npu_visibility tests.test_s2_m7_platform_validation tests.test_s2_m7_gate tests.test_s2_m1_firmware tests.test_s2_m2_kernel_driver tests.test_s2_optimize_profile tests.test_s2_m5_optimization_plan tests.test_s2_m6_optimization_apply tests.test_s2_m6_optimization_backup tests.test_repository_instructions tests.test_external_agent tests.test_github_label_policy tests.test_agent_role_contract tests.test_agent_work_allocation tests.test_agent_credential_capabilities tests.test_agent_mcp_contract tests.test_pr_governance_contract tests.test_agent_cross_contract_consistency tests.test_agent_contract_compatibility tests.test_agent_distribution_contract tests.test_agent_governance_v5_candidate
+.venv/bin/python -m unittest tests.test_system_profile tests.test_s1_m1_probe tests.test_s1_m2_normalize tests.test_s1_m3_classify tests.test_s1_m4_capabilities tests.test_s1_m5_publish tests.test_capability_ladder tests.test_s2_visibility_schemas tests.test_s2_m3_gpu_visibility tests.test_s2_m4_npu_visibility tests.test_s2_m7_platform_validation tests.test_s2_m7_gate tests.test_s2_m1_firmware tests.test_s2_m2_kernel_driver tests.test_s2_optimize_profile tests.test_s2_m5_optimization_plan tests.test_s2_m6_optimization_apply tests.test_s2_m6_optimization_backup tests.test_repository_instructions tests.test_external_agent tests.test_github_label_policy tests.test_agent_role_contract tests.test_agent_work_allocation tests.test_agent_credential_capabilities tests.test_agent_mcp_contract tests.test_pr_governance_contract tests.test_agent_cross_contract_consistency tests.test_agent_contract_compatibility tests.test_agent_distribution_contract tests.test_agent_governance_v5_candidate tests.test_agent_governance_v5_permissions
 .venv/bin/python -m unittest tests.test_agent_architecture_conformance
 .venv/bin/python -m unittest tests.test_agent_architecture_coverage
 .venv/bin/python -m unittest discover -s tests -p 'test_agent_architecture_mutations*.py'
@@ -94,6 +94,10 @@ Or from repo root after making executable:
   Requires a project venv plus `tests/requirements-portable.txt`
   (`jsonschema`); do not install into system Python (PEP 668). Does not
   activate candidate policy over `config/`.
+- Candidate governance v5 permissions tests:
+  `test_agent_governance_v5_permissions.py` regresses offline credential and
+  distribution boundaries in `config/next/` without activating candidate
+  policy over `config/`.
 - Agent architecture conformance tests:
   `test_agent_architecture_conformance.py` (end-to-end contract graph,
   overlay discovery, architecture documentation, portable CI registration,

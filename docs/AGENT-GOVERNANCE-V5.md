@@ -3,6 +3,9 @@
 This is a staged implementation, not active policy. AGENTS.md remains
 authoritative until the full migration is approved. Candidate contracts
 live in config/next; existing contracts and checks remain unchanged.
+The canonical target policy is now recorded in the
+[Governance v5 transition section](../AGENTS.md#governance-v5-transition-candidate-policy-not-active-routing).
+The active hierarchy remains authoritative for current operations.
 
 Dot coordinates, GitHub holds project state, Grok Build implements by
 default, and Codex is a first-class implementer and Dot delegate when
@@ -39,8 +42,9 @@ requirements. Semantic checks (canonical actor form, case-insensitive
 self-review/self-escalation bans, and meaningful CODEOWNER disposition)
 run after schema validation.
 
-Portable CI runs `tests.test_agent_governance_v5_candidate` with the
-pinned `jsonschema` dependency in `tests/requirements-portable.txt`.
+Portable CI runs `tests.test_agent_governance_v5_candidate` and
+`tests.test_agent_governance_v5_permissions` with the pinned
+`jsonschema` dependency in `tests/requirements-portable.txt`.
 This does not copy `config/next/` over active `config/` contracts.
 
 Activation requires synchronized AGENTS.md, architecture documentation,
