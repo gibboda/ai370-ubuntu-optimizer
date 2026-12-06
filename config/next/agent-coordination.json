@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "authority": "AGENTS.md",
+  "activation": "pending_coordinated_migration",
+  "source_of_truth": "github_issue",
+  "project_is_projection": true,
+  "coordinator": [
+    "dot",
+    "human"
+  ],
+  "owners": [
+    "grok_build",
+    "codex",
+    "human"
+  ],
+  "priority": [
+    "P0",
+    "P1",
+    "P2",
+    "P3"
+  ],
+  "risk": [
+    "low",
+    "standard",
+    "high",
+    "critical"
+  ],
+  "transitions": {
+    "backlog": [
+      "ready"
+    ],
+    "ready": [
+      "backlog",
+      "in_progress",
+      "blocked"
+    ],
+    "in_progress": [
+      "validation",
+      "blocked"
+    ],
+    "validation": [
+      "in_progress",
+      "review",
+      "human_approval",
+      "blocked"
+    ],
+    "review": [
+      "in_progress",
+      "human_approval",
+      "blocked"
+    ],
+    "human_approval": [
+      "in_progress",
+      "validation",
+      "done",
+      "blocked"
+    ],
+    "blocked": [
+      "ready"
+    ],
+    "done": []
+  },
+  "labels": {
+    "risk": "risk:",
+    "stage": "stage:"
+  },
+  "project_fields": [
+    "Status",
+    "Implementation owner",
+    "Coordinator",
+    "Priority",
+    "Risk",
+    "Stage",
+    "Milestone",
+    "Independent reviewer",
+    "Validation",
+    "Hardware evidence"
+  ],
+  "writes_enabled": false
+}
