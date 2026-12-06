@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "activation": "pending_coordinated_migration",
+  "repository": "gibboda/ai370-ubuntu-optimizer",
+  "baseline": "7095d992ce7453b2a0e0b5390e29cf5f1f3f3a69",
+  "activation_ready": false,
+  "capabilities": {
+    "dot_read": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "dot_issue_write": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "dot_project_write": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "dot_codex_delegate": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "grok_build_implementation": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "grok_build_review": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "codex_implementation": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "codex_review": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "github_project_discovery": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "github_evidence_authentication": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "human_merge_authority": {
+      "status": "unverified",
+      "evidence": []
+    },
+    "assignment_authorization_authentication": {
+      "status": "unverified",
+      "evidence": []
+    }
+  }
+}

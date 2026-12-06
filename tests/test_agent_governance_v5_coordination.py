@@ -13,11 +13,12 @@ HEAD = "a" * 40
 class CoordinationTests(unittest.TestCase):
     def test_lifecycle(self):
         record = {"issue": "42", "owner": "grok_build", "risk": "high",
-                  "priority": "P1", "acceptance_criteria": ["Tests pass"]}
+                  "priority": "P1", "acceptance_criteria": ["Tests pass"],
+                  "hardware_required": False, "planned_reviewer": "codex"}
         evidence = {"head": HEAD, "checks": "passed", "checks_head": HEAD,
                     "hardware_required": False, "review_status": "completed",
                     "reviewer": "codex", "review_head": HEAD,
-                    "merged": True, "merged_head": HEAD}
+                    "merged": True, "merged_head": HEAD, "merged_by": "gibboda"}
         for source, target in zip(
             ["backlog", "ready", "in_progress", "validation", "review", "human_approval"],
             ["ready", "in_progress", "validation", "review", "human_approval", "done"],
@@ -28,7 +29,7 @@ class CoordinationTests(unittest.TestCase):
             ), [])
         for mutation in (
             {"review_head": "b" * 40}, {"reviewer": "grok_build"},
-            {"checks_head": "b" * 40}, {"hardware_required": True},
+            {"checks_head": "b" * 40}, {"merged_by": "other"},
             {"merged": False},
         ):
             self.assertTrue(transition_errors(
@@ -82,6 +83,21 @@ class CoordinationTests(unittest.TestCase):
             dict(record, status="human_approval"),
             dict(evidence, review_status="unavailable", unavailable_reason="   ",
                  codeowner_disposition="   "),
+        ))
+
+    def test_hardware_and_transfer(self):
+        record = {"issue": "42", "owner": "grok_build", "risk": "low",
+                  "priority": "P1", "acceptance_criteria": ["Tests pass"],
+                  "hardware_required": True, "status": "human_approval"}
+        evidence = {"head": HEAD, "checks": "passed", "checks_head": HEAD,
+                    "hardware_required": False, "merged": True,
+                    "merged_head": HEAD, "merged_by": "gibboda"}
+        self.assertIn("hardware evidence required", transition_errors(
+            POLICY, record, dict(record, status="done"), evidence
+        ))
+        self.assertIn("recorded assignment authorization required", transition_errors(
+            POLICY, dict(record, status="blocked"),
+            dict(record, status="ready", owner="codex"), {}
         ))
 
     def test_inactive(self):
