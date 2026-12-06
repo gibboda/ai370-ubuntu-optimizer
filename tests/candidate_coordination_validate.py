@@ -45,7 +45,16 @@ def transition_errors(policy, before, after, evidence):
     if target in _ACTIVE_ASSIGNMENT_STATES and after.get("risk") not in policy["risk"]:
         errors.append("invalid risk assignment")
     if target == "ready" and (
-        not after.get("acceptance_criteria")
+        not isinstance(after.get("acceptance_criteria"), list)
+        or not after["acceptance_criteria"]
+        or any(
+            not isinstance(item, str)
+            or not item
+            or item != item.strip()
+            or "\n" in item
+            or "\r" in item
+            for item in after["acceptance_criteria"]
+        )
         or after.get("risk") not in policy["risk"]
         or after.get("priority") not in policy["priority"]
     ):
@@ -60,7 +69,7 @@ def transition_errors(policy, before, after, evidence):
             evidence.get("hardware") != "verified" or evidence.get("hardware_head") != head
         ):
             errors.append("hardware evidence required")
-        if after.get("risk") in {"high", "critical"}:
+        if after.get("risk") in {"high", "critical"} or evidence.get("review_status") == "completed":
             if evidence.get("review_status") == "completed":
                 reviewer = evidence.get("reviewer")
                 review_invalid = (
