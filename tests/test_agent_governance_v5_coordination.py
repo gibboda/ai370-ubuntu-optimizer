@@ -55,6 +55,7 @@ class CoordinationTests(unittest.TestCase):
             "risk": "high",
             "priority": "P1",
             "acceptance_criteria": ["Tests pass"],
+            "hardware_required": False,
             "status": "review",
         }
         evidence = {
@@ -66,19 +67,19 @@ class CoordinationTests(unittest.TestCase):
             "reviewer": "human",
             "review_head": HEAD,
         }
-        self.assertTrue(transition_errors(
+        self.assertIn("independent final-head review required", transition_errors(
             POLICY, record,
             dict(record, status="human_approval"), evidence
         ))
-        self.assertTrue(transition_errors(
+        self.assertIn("return to blocked and ready to change assignment", transition_errors(
             POLICY, record,
             dict(record, status="human_approval", risk="low"), evidence
         ))
-        self.assertTrue(transition_errors(
+        self.assertIn("invalid risk assignment", transition_errors(
             POLICY, record,
             dict(record, status="human_approval", risk="severe"), evidence
         ))
-        self.assertTrue(transition_errors(
+        self.assertIn("review attempt required", transition_errors(
             POLICY, record,
             dict(record, status="human_approval"),
             dict(evidence, review_status="unavailable", unavailable_reason="   ",
@@ -99,6 +100,27 @@ class CoordinationTests(unittest.TestCase):
             POLICY, dict(record, status="blocked"),
             dict(record, status="ready", owner="codex"), {}
         ))
+        # Re-entering ready cannot clear a bound hardware flag without auth.
+        cleared = dict(record, status="ready", hardware_required=False)
+        self.assertIn("recorded assignment authorization required", transition_errors(
+            POLICY, dict(record, status="backlog"), cleared, {}
+        ))
+        owner_only = {
+            "issue": "42", "from_owner": "grok_build", "from_actor": None,
+            "to_owner": "codex", "to_actor": None, "actor": "gibboda",
+            "comment_id": "99",
+        }
+        self.assertIn("recorded assignment authorization required", transition_errors(
+            POLICY, dict(record, status="blocked"),
+            dict(record, status="ready", owner="codex", hardware_required=False),
+            {"assignment_authorization": owner_only},
+        ))
+        authorized = dict(owner_only, hardware_required=False)
+        self.assertEqual(transition_errors(
+            POLICY, dict(record, status="blocked"),
+            dict(record, status="ready", owner="codex", hardware_required=False),
+            {"assignment_authorization": authorized},
+        ), [])
 
     def test_inactive(self):
         self.assertFalse(POLICY["writes_enabled"])

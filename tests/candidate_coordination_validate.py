@@ -102,9 +102,17 @@ def transition_errors(policy, before, after, evidence):
             owner, after.get("owner_actor")
         ):
             errors.append("assignment must be established before implementation")
+    # Bound hardware flags may change only through authorized ready re-entry.
+    # Initial backlog→ready may set hardware_required without a prior bool.
+    hardware_rebound = (
+        type(before.get("hardware_required")) is bool
+        and before.get("hardware_required") != after.get("hardware_required")
+    )
     if target == "ready" and (
-        source == "blocked" or before.get("owner") != owner
+        source == "blocked"
+        or before.get("owner") != owner
         or before.get("owner_actor") != after.get("owner_actor")
+        or hardware_rebound
     ):
         transfer = evidence.get("assignment_authorization")
         if not isinstance(transfer, dict) or (
@@ -113,6 +121,7 @@ def transition_errors(policy, before, after, evidence):
             or transfer.get("from_actor") != before.get("owner_actor")
             or transfer.get("to_owner") != owner
             or transfer.get("to_actor") != after.get("owner_actor")
+            or transfer.get("hardware_required") != after.get("hardware_required")
             or transfer.get("actor") != "gibboda"
             or not re.fullmatch(r"[1-9][0-9]*", str(transfer.get("comment_id", "")))
         ):

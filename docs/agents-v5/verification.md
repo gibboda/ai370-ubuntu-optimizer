@@ -25,9 +25,13 @@ for each capability. Keep failed or unavailable probes unverified.
 
 The offline validator now checks assignment-bound hardware requirements,
 merge actor, transfer record shape and shared allocation validation.
-These checks do not authenticate caller-supplied evidence. A trusted
-GitHub retrieval adapter and operator verification remain mandatory before
-activation. A comment ID alone does not establish authorization.
+Re-entering Ready may clear or change a previously bound hardware flag
+only when the recorded assignment authorization explicitly binds the
+resulting `hardware_required` value; owner-only transfer records are
+rejected. These checks do not authenticate caller-supplied evidence. A
+trusted GitHub retrieval adapter and operator verification remain
+mandatory before activation. A comment ID alone does not establish
+authorization.
 Reconcile PR #343 final HEAD 47687dcc6d359a02be2bb43db372ea98a4a3f75d
 with a fresh independent review; prior Codex review covered 69c1f37.
 Record the disposition without rewriting historical review evidence.
