@@ -1,0 +1,53 @@
+"""Candidate lifecycle regression tests."""
+import json
+import unittest
+from pathlib import Path
+
+from tests.candidate_coordination_validate import transition_errors
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = json.loads((ROOT / "config/next/agent-coordination.json").read_text())
+HEAD = "a" * 40
+
+
+class CoordinationTests(unittest.TestCase):
+    def test_lifecycle(self):
+        record = {"issue": "42", "owner": "grok_build", "risk": "high",
+                  "priority": "P1", "acceptance_criteria": ["Tests pass"]}
+        evidence = {"head": HEAD, "checks": "passed", "checks_head": HEAD,
+                    "hardware_required": False, "review_status": "completed",
+                    "reviewer": "codex", "review_head": HEAD,
+                    "merged": True, "merged_head": HEAD}
+        for source, target in zip(
+            ["backlog", "ready", "in_progress", "validation", "review", "human_approval"],
+            ["ready", "in_progress", "validation", "review", "human_approval", "done"],
+            strict=True,
+        ):
+            self.assertEqual(transition_errors(
+                POLICY, dict(record, status=source), dict(record, status=target), evidence
+            ), [])
+        for mutation in (
+            {"review_head": "b" * 40}, {"reviewer": "grok_build"},
+            {"checks_head": "b" * 40}, {"hardware_required": True},
+            {"merged": False},
+        ):
+            self.assertTrue(transition_errors(
+                POLICY, dict(record, status="human_approval"),
+                dict(record, status="done"), dict(evidence, **mutation)
+            ))
+        self.assertTrue(transition_errors(
+            POLICY, dict(record, status="backlog"), dict(record, status="done"), evidence
+        ))
+        self.assertTrue(transition_errors(
+            POLICY, dict(record, status="ready"),
+            dict(record, status="in_progress", owner=["codex", "grok_build"]), evidence
+        ))
+        self.assertTrue(transition_errors(
+            POLICY, dict(record, status="in_progress"),
+            dict(record, status="validation", owner="codex"), evidence
+        ))
+
+    def test_inactive(self):
+        self.assertFalse(POLICY["writes_enabled"])
+        self.assertTrue(POLICY["project_is_projection"])
+        self.assertEqual(POLICY["activation"], "pending_coordinated_migration")
