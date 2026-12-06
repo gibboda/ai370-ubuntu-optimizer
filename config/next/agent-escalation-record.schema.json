@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Escalation v2 candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "issue",
+    "current_owner",
+    "selected_resource",
+    "reason",
+    "deterministic_tooling_assessment",
+    "scope",
+    "completion_criterion",
+    "stop_condition",
+    "authorization"
+  ],
+  "$defs": {
+    "singleLineTrimmedNonempty": {
+      "type": "string",
+      "pattern": "\\A[^\\s\\n\\r](?:[^\\n\\r]*[^\\s\\n\\r])?\\Z|\\A[^\\s\\n\\r]\\Z"
+    },
+    "multilineTrimmedText": {
+      "type": "string",
+      "minLength": 1
+    },
+    "githubActorLogin": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "issue": {
+      "$ref": "#/$defs/singleLineTrimmedNonempty"
+    },
+    "current_owner": {
+      "enum": [
+        "grok_build",
+        "codex",
+        "human"
+      ]
+    },
+    "current_owner_actor": {
+      "$ref": "#/$defs/githubActorLogin",
+      "description": "GitHub identity when current_owner is human."
+    },
+    "selected_resource": {
+      "enum": [
+        "grok_build",
+        "codex",
+        "human"
+      ]
+    },
+    "selected_resource_actor": {
+      "$ref": "#/$defs/githubActorLogin",
+      "description": "GitHub identity when selected_resource is human."
+    },
+    "reason": {
+      "enum": [
+        "capacity_failure",
+        "independent_review",
+        "specialist_gap",
+        "explicit_assignment"
+      ]
+    },
+    "deterministic_tooling_assessment": {
+      "$ref": "#/$defs/multilineTrimmedText"
+    },
+    "scope": {
+      "$ref": "#/$defs/multilineTrimmedText"
+    },
+    "completion_criterion": {
+      "$ref": "#/$defs/multilineTrimmedText"
+    },
+    "stop_condition": {
+      "$ref": "#/$defs/multilineTrimmedText"
+    },
+    "authorization": {
+      "$ref": "#/$defs/multilineTrimmedText"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "current_owner": {
+            "const": "grok_build"
+          }
+        },
+        "required": [
+          "current_owner"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected_resource": {
+            "not": {
+              "const": "grok_build"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "current_owner": {
+            "const": "codex"
+          }
+        },
+        "required": [
+          "current_owner"
+        ]
+      },
+      "then": {
+        "properties": {
+          "selected_resource": {
+            "not": {
+              "const": "codex"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "current_owner": {
+            "const": "human"
+          }
+        },
+        "required": [
+          "current_owner"
+        ]
+      },
+      "then": {
+        "required": [
+          "current_owner_actor"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "selected_resource": {
+            "const": "human"
+          }
+        },
+        "required": [
+          "selected_resource"
+        ]
+      },
+      "then": {
+        "required": [
+          "selected_resource_actor"
+        ]
+      }
+    }
+  ]
+}

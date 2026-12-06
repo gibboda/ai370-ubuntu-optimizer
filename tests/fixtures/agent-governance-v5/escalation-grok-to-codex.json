@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "issue": "5",
+  "current_owner": "grok_build",
+  "selected_resource": "codex",
+  "reason": "specialist_gap",
+  "deterministic_tooling_assessment": "Portable tests insufficient for host mutation path",
+  "scope": "Validate backup rollback on fixture host",
+  "completion_criterion": "Recorded specialist COMMENT on PR",
+  "stop_condition": "Specialist completes scoped review",
+  "authorization": "CODEOWNER assigned specialist_gap"
+}

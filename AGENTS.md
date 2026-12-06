@@ -37,6 +37,74 @@ here when escalated, but routine work stays with Cursor whenever
 practical. Cursor is the preferred external development orchestrator; it
 is not a GitHub-hosted Copilot custom agent.
 
+## Governance v5 transition (candidate policy, not active routing)
+
+The role-based target below is the canonical transition specification for
+the migration approved in PR #338 and staged in PR #339. It does not
+override the active hierarchy, review pipeline, credential boundaries,
+or machine-readable contracts below. Until a coordinated activation PR
+is approved and merged, existing routing and governance remain in force.
+
+### Target responsibilities and authority
+
+| Role | Target owner |
+| --- | --- |
+| Project coordination | Dot (read-only initially) |
+| Control plane and shared evidence | GitHub |
+| Default implementation | Grok Build |
+| Alternative implementation and configured Dot delegate | Codex |
+| Independent review | Non-implementing engineering agent or human |
+| Deterministic validation | GitHub Actions and repository checks |
+| Physical hardware evidence | Authorized target-host operator |
+| Final merge authority | CODEOWNER `@gibboda` |
+
+Dot coordinates roadmap priorities, issue scope, acceptance criteria,
+blockers and evidence; it is not an implementation or merge agent.
+GitHub Issues, Projects, pull requests and canonical documentation are
+shared state. Dot write access and delegation require separately verified
+capabilities and explicit authorization. Do not assume direct Dot-to-Grok
+integration or grant credentials as part of this migration.
+
+Assign exactly one active implementation owner per issue. Grok Build is
+the target default; Codex is a first-class alternative, not a mandatory
+second agent. Record explicit ownership transfers with issue, branch,
+commit, remaining checks and acceptance criteria. The implementing agent
+remediates findings. Do not automatically chain providers or treat quota
+exhaustion as task completion. Use deterministic evidence before additional
+AI work; record the scope, capability gap, authorization and stop condition
+for any escalation.
+
+Independent review excludes the implementing provider for AI and the same
+GitHub actor for humans. Distinct human actors may review each other.
+Reviews are advisory and cannot satisfy branch protection. High and
+critical risk require a documented independent-review attempt; unavailable
+review requires a reason and CODEOWNER disposition. Low and standard risk
+normally use one implementation owner and deterministic checks, with
+additional review when justified. Critical host changes require explicit
+authorization and applicable physical evidence. Preserve all existing
+security, rollback, Stage boundary and hardware-validation safeguards.
+
+A completed review must identify the reviewer and reviewed commit; verify
+the identity and commit against GitHub evidence and the final PR HEAD.
+Required checks must reflect that HEAD. A schema-valid record alone is not
+proof of authorization, reviewer identity, concurrent ownership or hardware
+execution. No AI may merge or override failed required checks.
+
+### Activation boundary
+
+Candidate contracts in `config/next/` and their portable tests are
+transition evidence, not active routing. Cursor, Copilot and Antigravity
+are planned for retirement from default routing, not silently disabled
+by this document. Preserve historical contract interpretation.
+
+Before activation, synchronize the active contract graph, nested
+instructions, provider overlays, credential and MCP boundaries,
+distribution manifests, compatibility and architecture coverage,
+issue/PR templates and consumers. Verify positive, negative and mutation
+tests, actual GitHub permissions and final-head review evidence.
+The CODEOWNER must approve the coordinated activation PR. Do not weaken
+existing checks to make the transition pass.
+
 ## Precedence
 
 Unless a stronger security or governance control applies, use this order:
@@ -590,9 +658,11 @@ directory is gitignored).
   run without AI370 hardware and without network:
 
   ```bash
-  python3 -m unittest tests.test_system_profile tests.test_s1_m1_probe tests.test_s1_m2_normalize tests.test_s1_m3_classify tests.test_s1_m4_capabilities tests.test_s1_m5_publish tests.test_capability_ladder tests.test_s2_visibility_schemas tests.test_s2_m3_gpu_visibility tests.test_s2_m4_npu_visibility tests.test_s2_m7_platform_validation tests.test_s2_m7_gate tests.test_s2_m1_firmware tests.test_s2_m2_kernel_driver tests.test_s2_optimize_profile tests.test_s2_m5_optimization_plan tests.test_s2_m6_optimization_apply tests.test_s2_m6_optimization_backup tests.test_repository_instructions tests.test_external_agent tests.test_github_label_policy tests.test_agent_role_contract tests.test_agent_work_allocation tests.test_agent_credential_capabilities tests.test_agent_mcp_contract tests.test_pr_governance_contract tests.test_agent_cross_contract_consistency tests.test_agent_contract_compatibility tests.test_agent_distribution_contract
-  python3 -m unittest tests.test_agent_architecture_conformance
-  python3 -m unittest tests.test_agent_architecture_coverage
+  python3 -m venv .venv
+  .venv/bin/python -m pip install -r tests/requirements-portable.txt
+  .venv/bin/python -m unittest tests.test_system_profile tests.test_s1_m1_probe tests.test_s1_m2_normalize tests.test_s1_m3_classify tests.test_s1_m4_capabilities tests.test_s1_m5_publish tests.test_capability_ladder tests.test_s2_visibility_schemas tests.test_s2_m3_gpu_visibility tests.test_s2_m4_npu_visibility tests.test_s2_m7_platform_validation tests.test_s2_m7_gate tests.test_s2_m1_firmware tests.test_s2_m2_kernel_driver tests.test_s2_optimize_profile tests.test_s2_m5_optimization_plan tests.test_s2_m6_optimization_apply tests.test_s2_m6_optimization_backup tests.test_repository_instructions tests.test_external_agent tests.test_github_label_policy tests.test_agent_role_contract tests.test_agent_work_allocation tests.test_agent_credential_capabilities tests.test_agent_mcp_contract tests.test_pr_governance_contract tests.test_agent_cross_contract_consistency tests.test_agent_contract_compatibility tests.test_agent_distribution_contract tests.test_agent_governance_v5_candidate tests.test_agent_governance_v5_permissions
+  .venv/bin/python -m unittest tests.test_agent_architecture_conformance
+  .venv/bin/python -m unittest tests.test_agent_architecture_coverage
   bash tests/smoke_tier1.sh
   bash tests/smoke_stage2_platform.sh
   bash tests/smoke_tier2.sh
