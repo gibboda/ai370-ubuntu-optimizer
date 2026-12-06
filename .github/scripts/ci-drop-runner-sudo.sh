@@ -18,15 +18,17 @@ set -euo pipefail
 run_user="$1"
 test_user="$2"
 runas_sudoers="$3"
+# Match ALL=(ALL) and ALL=(ALL:ALL) runas specs (the common Debian/Ubuntu form).
+broad_rule="^${run_user}[[:space:]].*ALL[[:space:]]*=[[:space:]]*\\([[:space:]]*ALL[[:space:]]*(:[[:space:]]*ALL[[:space:]]*)?\\).*NOPASSWD"
 while IFS= read -r sudoers_file; do
   [[ -n "$sudoers_file" && -f "$sudoers_file" ]] || continue
   [[ "$sudoers_file" == "$runas_sudoers" ]] && continue
-  if ! grep -qE "^${run_user}[[:space:]].*ALL=\\(ALL\\).*NOPASSWD" "$sudoers_file" 2>/dev/null; then
+  if ! grep -qE "$broad_rule" "$sudoers_file" 2>/dev/null; then
     continue
   fi
   backup="$(mktemp)"
   cp "$sudoers_file" "$backup"
-  sed -i "/^${run_user}[[:space:]].*ALL=(ALL).*NOPASSWD/d" "$sudoers_file"
+  sed -i -E "/${broad_rule}/d" "$sudoers_file"
   if [[ "$sudoers_file" == /etc/sudoers ]]; then
     visudo -c >/dev/null 2>&1 || cp "$backup" "$sudoers_file"
   else
