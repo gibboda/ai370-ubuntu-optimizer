@@ -19,7 +19,8 @@ _README_S2_IMPLEMENTED = re.compile(
     r"(S2-M\d+)(?: is \*\*Implemented\*\*|\nImplemented| Implemented)"
 )
 _PORTABLE_UNITTEST_CMD = re.compile(
-    r"python3 -m unittest\s+((?:\\\n\s*)?(?:tests\.test_[a-z0-9_]+(?:\s+|\\\n\s*)*)+)",
+    r"(?:python3|\.venv/bin/python) -m unittest\s+"
+    r"((?:\\\n\s*)?(?:tests\.test_[a-z0-9_]+(?:\s+|\\\n\s*)*)+)",
     re.MULTILINE,
 )
 
@@ -94,7 +95,7 @@ class PortableUnittestModuleParseTests(unittest.TestCase):
         text = (
             "python3 -m unittest \\\n"
             "  tests.test_agent_contract_compatibility\n"
-            "python3 -m unittest tests.test_agent_architecture_conformance\n"
+            ".venv/bin/python -m unittest tests.test_agent_architecture_conformance\n"
         )
         self.assertEqual(
             parse_portable_unittest_modules(text),
@@ -712,6 +713,12 @@ class RepositoryInstructionsTests(unittest.TestCase):
         self.assertIn("tests.test_agent_distribution_contract", portable_tests)
         self.assertIn("tests.test_agent_distribution_contract", self.agent_instructions)
         self.assertIn("tests.test_agent_distribution_contract", tests_readme)
+        self.assertIn("tests.test_agent_governance_v5_candidate", portable_tests)
+        self.assertIn("tests.test_agent_governance_v5_candidate", self.agent_instructions)
+        self.assertIn("tests.test_agent_governance_v5_candidate", tests_readme)
+        self.assertIn("tests.test_agent_governance_v5_permissions", portable_tests)
+        self.assertIn("tests.test_agent_governance_v5_permissions", self.agent_instructions)
+        self.assertIn("tests.test_agent_governance_v5_permissions", tests_readme)
         self.assertIn("tests.test_agent_architecture_conformance", portable_tests)
         self.assertIn("tests.test_agent_architecture_conformance", self.agent_instructions)
         self.assertIn("tests.test_agent_architecture_conformance", tests_readme)
@@ -729,6 +736,8 @@ class RepositoryInstructionsTests(unittest.TestCase):
         self.assertIn("tests.test_agent_cross_contract_consistency", workflow_modules)
         self.assertIn("tests.test_agent_contract_compatibility", workflow_modules)
         self.assertIn("tests.test_agent_distribution_contract", workflow_modules)
+        self.assertIn("tests.test_agent_governance_v5_candidate", workflow_modules)
+        self.assertIn("tests.test_agent_governance_v5_permissions", workflow_modules)
         self.assertIn("tests.test_agent_architecture_conformance", workflow_modules)
 
         self.assertIn(
