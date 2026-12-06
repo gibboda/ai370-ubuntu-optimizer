@@ -47,6 +47,43 @@ class CoordinationTests(unittest.TestCase):
             dict(record, status="validation", owner="codex"), evidence
         ))
 
+    def test_review_requirements_and_assignment_integrity(self):
+        record = {
+            "issue": "42",
+            "owner": "grok_build",
+            "risk": "high",
+            "priority": "P1",
+            "acceptance_criteria": ["Tests pass"],
+            "status": "review",
+        }
+        evidence = {
+            "head": HEAD,
+            "checks": "passed",
+            "checks_head": HEAD,
+            "hardware_required": False,
+            "review_status": "completed",
+            "reviewer": "human",
+            "review_head": HEAD,
+        }
+        self.assertTrue(transition_errors(
+            POLICY, record,
+            dict(record, status="human_approval"), evidence
+        ))
+        self.assertTrue(transition_errors(
+            POLICY, record,
+            dict(record, status="human_approval", risk="low"), evidence
+        ))
+        self.assertTrue(transition_errors(
+            POLICY, record,
+            dict(record, status="human_approval", risk="severe"), evidence
+        ))
+        self.assertTrue(transition_errors(
+            POLICY, record,
+            dict(record, status="human_approval"),
+            dict(evidence, review_status="unavailable", unavailable_reason="   ",
+                 codeowner_disposition="   "),
+        ))
+
     def test_inactive(self):
         self.assertFalse(POLICY["writes_enabled"])
         self.assertTrue(POLICY["project_is_projection"])
