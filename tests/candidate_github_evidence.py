@@ -7,6 +7,7 @@ REPOSITORY = "gibboda/ai370-ubuntu-optimizer"
 CODEOWNER = "gibboda"
 FIELDS = ("owner", "owner_actor", "risk", "priority", "acceptance_criteria",
           "hardware_required", "planned_reviewer", "planned_reviewer_actor")
+RECEIPT_MARKER = "agent-assignment-v1"
 
 
 class EvidenceError(ValueError):
@@ -26,6 +27,38 @@ def positive_id(value):
 
 def assignment_snapshot(record):
     return {key: record.get(key) for key in FIELDS}
+
+
+def receipt_marker_prefix(body):
+    """True when body begins with the v1 marker and LF or CRLF line ending."""
+    if not body.startswith(RECEIPT_MARKER):
+        return False
+    rest = body[len(RECEIPT_MARKER):]
+    return rest.startswith("\r\n") or rest.startswith("\n")
+
+
+def receipt_json_payload(body):
+    """JSON object line(s) after the marker; accepts LF or CRLF after marker."""
+    if body.startswith(RECEIPT_MARKER + "\r\n"):
+        return body[len(RECEIPT_MARKER) + 2:]
+    if body.startswith(RECEIPT_MARKER + "\n"):
+        return body[len(RECEIPT_MARKER) + 1:]
+    raise EvidenceError("invalid assignment receipt")
+
+
+def json_values_equal(left, right):
+    """Exact JSON structure match; rejects bool/number and int/float coercion."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        if left.keys() != right.keys():
+            return False
+        return all(json_values_equal(left[k], right[k]) for k in left)
+    if isinstance(left, list):
+        if len(left) != len(right):
+            return False
+        return all(json_values_equal(a, b) for a, b in zip(left, right))
+    return left == right
 
 
 class GitHubEvidence:
@@ -75,7 +108,7 @@ class GitHubEvidence:
             if comment.get("user", {}).get("login") != CODEOWNER:
                 continue
             body = comment.get("body", "")
-            if body.startswith("agent-assignment-v1\n"):
+            if receipt_marker_prefix(body):
                 receipts.append(comment)
         if not receipts:
             raise EvidenceError("assignment receipt missing")
@@ -88,7 +121,11 @@ class GitHubEvidence:
                     "previous_comment_id": previous_comment_id,
                     "before": assignment_snapshot(before),
                     "after": assignment_snapshot(after)}
-        if json.loads(latest["body"].split("\n", 1)[1]) != expected:
+        try:
+            parsed = json.loads(receipt_json_payload(latest["body"]))
+        except json.JSONDecodeError as err:
+            raise EvidenceError("assignment receipt invalid") from err
+        if not json_values_equal(parsed, expected):
             raise EvidenceError("assignment receipt mismatch")
         return latest["id"]
 
