@@ -42,17 +42,22 @@ class AssignmentLedger:
 
 
 def required_checks_pass(runs, required, head):
-    """Require exact name/app pairs from trusted ruleset configuration."""
+    """Require newest same-name/app run on head; stale suites must not veto."""
     if not required:
         raise EvidenceError("required check policy unavailable")
     for name, app_id in required:
         positive_id(app_id)
-        matches = [run for run in runs if run.get("name") == name
-                   and (run.get("app") or {}).get("id") == app_id]
-        if not matches or any(
-            run.get("head_sha") != head or run.get("status") != "completed"
-            or run.get("conclusion") != "success" for run in matches
-        ):
+        matches = [
+            run for run in runs
+            if run.get("name") == name
+            and (run.get("app") or {}).get("id") == app_id
+            and run.get("head_sha") == head
+        ]
+        if not matches:
+            return False
+        latest = max(matches, key=lambda run: positive_id(run["id"]))
+        if (latest.get("status") != "completed"
+                or latest.get("conclusion") != "success"):
             return False
     return True
 
