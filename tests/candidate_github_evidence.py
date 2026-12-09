@@ -9,6 +9,9 @@ CODEOWNER = "gibboda"
 FIELDS = ("owner", "owner_actor", "risk", "priority", "acceptance_criteria",
           "hardware_required", "planned_reviewer", "planned_reviewer_actor")
 RECEIPT_MARKER = "agent-assignment-v1"
+# Per-request HTTP bound. Callers must not hold SQLite write locks across
+# assignment(): default sqlite3.connect busy wait is only 5 seconds.
+REQUEST_TIMEOUT = 20
 
 
 class EvidenceError(ValueError):
@@ -96,7 +99,7 @@ class GitHubEvidence:
                      "X-GitHub-Api-Version": "2022-11-28"},
             method="GET",
         )
-        with self._opener.open(request, timeout=20) as response:
+        with self._opener.open(request, timeout=REQUEST_TIMEOUT) as response:
             return json.load(response)
 
     def _pages(self, path, key=None):
@@ -115,7 +118,8 @@ class GitHubEvidence:
         """Retrieve latest maintainer assignment receipt; bind full snapshots.
 
         Previous receipt ID must come from durable trusted state, not a caller.
-        This adapter does not yet persist that state.
+        This adapter does not yet persist that state. Networked reads may take
+        up to REQUEST_TIMEOUT seconds each; do not hold SQLite write locks here.
         """
         positive_id(issue)
         if type(previous_comment_id) is not int or previous_comment_id < 0:

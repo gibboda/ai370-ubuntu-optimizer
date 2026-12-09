@@ -18,19 +18,34 @@ class AssignmentLedger:
                 "(issue INTEGER PRIMARY KEY, receipt INTEGER NOT NULL, snapshot TEXT NOT NULL)"
             )
 
+    def _read_assignment(self, db, issue):
+        row = db.execute(
+            "SELECT receipt, snapshot FROM assignments WHERE issue=?", (issue,)
+        ).fetchone()
+        previous = row[0] if row else 0
+        expected = json.loads(row[1]) if row else assignment_snapshot({})
+        return previous, expected
+
     def authorize(self, adapter, issue, before, after):
+        """Compare-and-swap without holding the write lock across GitHub I/O."""
         positive_id(issue)
+        before_snapshot = assignment_snapshot(before)
+        with sqlite3.connect(self.path) as db:
+            previous, expected = self._read_assignment(db, issue)
+            if not json_values_equal(expected, before_snapshot):
+                raise EvidenceError("assignment history mismatch")
+        # Networked adapter reads must run outside BEGIN IMMEDIATE: sqlite waits
+        # only 5s by default while GitHubEvidence._get allows 20s per request.
+        receipt = adapter.assignment(issue, before, after, previous)
+        if positive_id(receipt) <= previous:
+            raise EvidenceError("assignment receipt replay")
         with sqlite3.connect(self.path) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute(
-                "SELECT receipt, snapshot FROM assignments WHERE issue=?", (issue,)
-            ).fetchone()
-            previous = row[0] if row else 0
-            expected = json.loads(row[1]) if row else assignment_snapshot({})
-            if not json_values_equal(expected, assignment_snapshot(before)):
+            committed, committed_snapshot = self._read_assignment(db, issue)
+            if (committed != previous
+                    or not json_values_equal(committed_snapshot, before_snapshot)):
                 raise EvidenceError("assignment history mismatch")
-            receipt = adapter.assignment(issue, before, after, previous)
-            if positive_id(receipt) <= previous:
+            if receipt <= committed:
                 raise EvidenceError("assignment receipt replay")
             db.execute(
                 "INSERT INTO assignments VALUES (?, ?, ?) "

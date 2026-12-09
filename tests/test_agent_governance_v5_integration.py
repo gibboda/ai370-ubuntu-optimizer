@@ -1,5 +1,7 @@
 """Offline integration tests; no provider credentials."""
+import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
@@ -24,6 +26,61 @@ class IntegrationTests(unittest.TestCase):
                 AssignmentLedger(path).authorize(adapter, 42, {}, after)
             with self.assertRaises(EvidenceError):
                 AssignmentLedger(path).authorize(adapter, 42, after, after)
+
+    def test_authorize_releases_write_lock_during_adapter_call(self):
+        """Adapter I/O must not sit under BEGIN IMMEDIATE (sqlite busy wait is 5s)."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.sqlite"
+            held = {"ok": False}
+
+            def assignment(issue, before, after, previous):
+                with sqlite3.connect(path, timeout=1) as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    held["ok"] = True
+                return 10
+
+            after = {"owner": "codex", "risk": "high"}
+            self.assertEqual(
+                AssignmentLedger(path).authorize(Mock(assignment=assignment), 42, {}, after),
+                10,
+            )
+            self.assertTrue(held["ok"])
+
+    def test_concurrent_authorize_serializes_on_committed_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.sqlite"
+            barrier = threading.Barrier(2)
+            results = []
+            errors = []
+            lock = threading.Lock()
+            next_receipt = {"value": 10}
+
+            def assignment(issue, before, after, previous):
+                barrier.wait(timeout=5)
+                with lock:
+                    next_receipt["value"] += 1
+                    return next_receipt["value"]
+
+            after = {"owner": "codex", "risk": "high"}
+            ledger = AssignmentLedger(path)
+
+            def worker():
+                try:
+                    results.append(
+                        ledger.authorize(Mock(assignment=assignment), 42, {}, after)
+                    )
+                except EvidenceError as err:
+                    errors.append(err)
+
+            threads = [threading.Thread(target=worker) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+                self.assertFalse(thread.is_alive())
+            self.assertEqual(len(results), 1)
+            self.assertEqual(len(errors), 1)
+            self.assertIsInstance(errors[0], EvidenceError)
 
     def test_checks(self):
         run = {"name": "Portable tests", "app": {"id": 15368}, "id": 10,
