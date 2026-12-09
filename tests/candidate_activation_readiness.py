@@ -25,6 +25,8 @@ def _result(blockers):
     return {
         "schema_version": 1,
         "activation_ready": not blockers,
+        "phase": "5E",
+        "phase_status": "incomplete" if blockers else "complete",
         "activation_authorized": False,
         "capabilities": {"required": len(CAPABILITIES), "verified": 0},
         "blockers": blockers,

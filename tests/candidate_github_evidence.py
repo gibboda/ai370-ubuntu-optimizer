@@ -6,6 +6,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 REPOSITORY = "gibboda/ai370-ubuntu-optimizer"
 CODEOWNER = "gibboda"
+CODEOWNER_ID = 50058390
 FIELDS = ("owner", "owner_actor", "risk", "priority", "acceptance_criteria",
           "hardware_required", "planned_reviewer", "planned_reviewer_actor")
 RECEIPT_MARKER = "agent-assignment-v1"
@@ -27,6 +28,14 @@ def positive_id(value):
     if type(value) is not int or value < 1:
         raise EvidenceError("invalid numeric identifier")
     return value
+
+
+def is_codeowner(actor):
+    return (isinstance(actor, dict)
+            and actor.get("login") == CODEOWNER
+            and type(actor.get("id")) is int
+            and actor["id"] == CODEOWNER_ID
+            and actor.get("type") == "User")
 
 
 def assignment_snapshot(record):
@@ -129,7 +138,7 @@ class GitHubEvidence:
             raise EvidenceError("not the expected issue")
         receipts = []
         for comment in self._pages(f"issues/{issue}/comments"):
-            if comment.get("user", {}).get("login") != CODEOWNER:
+            if not is_codeowner(comment.get("user")):
                 continue
             body = comment.get("body", "")
             if receipt_marker_prefix(body):
@@ -170,7 +179,7 @@ class GitHubEvidence:
     def merge(self, number, expected_head):
         pr = self.pull_request(number, expected_head)
         if (pr.get("merged") is not True
-                or (pr.get("merged_by") or {}).get("login") != CODEOWNER):
+                or not is_codeowner(pr.get("merged_by"))):
             raise EvidenceError("authorized merge missing")
         return {"head": expected_head, "merged": True,
                 "merged_head": expected_head, "merged_by": CODEOWNER}

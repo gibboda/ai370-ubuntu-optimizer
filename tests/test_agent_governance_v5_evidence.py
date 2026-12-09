@@ -17,12 +17,13 @@ class EvidenceTests(unittest.TestCase):
         self.pr = {"number": 7, "base": {"repo": {"full_name": REPOSITORY},
                                         "ref": "main"},
                    "head": {"sha": HEAD}, "merged": True,
-                   "merged_by": {"login": "gibboda"}}
+                   "merged_by": {"login": "gibboda", "id": 50058390, "type": "User"}}
 
     def test_merge(self):
         self.adapter._get = Mock(return_value=self.pr)
         self.assertTrue(self.adapter.merge(7, HEAD)["merged"])
         for change in ({"merged_by": {"login": "other"}},
+                       {"merged_by": {"login": "gibboda", "id": 1, "type": "User"}},
                        {"head": {"sha": "b" * 40}}, {"merged": False}):
             self.adapter._get.return_value = dict(self.pr, **change)
             with self.assertRaises(EvidenceError):
@@ -35,7 +36,7 @@ class EvidenceTests(unittest.TestCase):
                    "previous_comment_id": 9,
                    "before": assignment_snapshot(before),
                    "after": assignment_snapshot(after)}
-        comment = {"id": 10, "user": {"login": "gibboda"},
+        comment = {"id": 10, "user": {"login": "gibboda", "id": 50058390, "type": "User"},
                    "created_at": "2026-12-06T00:00:00Z", "updated_at": "2026-12-06T00:00:00Z",
                    "body": "agent-assignment-v1\n" + json.dumps(payload)}
         self.adapter._get = Mock(return_value={"number": 42})
@@ -46,6 +47,7 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(EvidenceError):
             self.adapter.assignment(42, before, dict(after, risk="low"), 9)
         for change in ({"user": {"login": "other"}},
+                       {"user": {"login": "gibboda", "id": 1, "type": "User"}},
                        {"updated_at": "2026-12-07T00:00:00Z"}):
             self.adapter._pages.return_value = [dict(comment, **change)]
             with self.assertRaises(EvidenceError):
@@ -58,7 +60,7 @@ class EvidenceTests(unittest.TestCase):
                    "previous_comment_id": 9,
                    "before": assignment_snapshot(before),
                    "after": assignment_snapshot(after)}
-        comment = {"id": 10, "user": {"login": "gibboda"},
+        comment = {"id": 10, "user": {"login": "gibboda", "id": 50058390, "type": "User"},
                    "created_at": "2026-12-06T00:00:00Z", "updated_at": "2026-12-06T00:00:00Z",
                    "body": "agent-assignment-v1\r\n" + json.dumps(payload)}
         self.assertTrue(receipt_marker_prefix(comment["body"]))
@@ -73,7 +75,7 @@ class EvidenceTests(unittest.TestCase):
                    "previous_comment_id": 9,
                    "before": assignment_snapshot(before),
                    "after": dict(assignment_snapshot(after), hardware_required=0)}
-        comment = {"id": 10, "user": {"login": "gibboda"},
+        comment = {"id": 10, "user": {"login": "gibboda", "id": 50058390, "type": "User"},
                    "created_at": "2026-12-06T00:00:00Z", "updated_at": "2026-12-06T00:00:00Z",
                    "body": "agent-assignment-v1\n" + json.dumps(payload)}
         self.adapter._get = Mock(return_value={"number": 42})
