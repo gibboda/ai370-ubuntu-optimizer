@@ -2,6 +2,10 @@
 
 Run python -m tests.candidate_activation_readiness from repository root.
 Exit 1 means blocked; JSON enumerates implementation and capability blockers.
+The printed JSON from evaluate() is authoritative. The
+activation_ready field inside config/next/agent-capability-verification.json
+is not trusted by the diagnostic. Malformed or unreadable capability input
+still prints blocked JSON with capability_input_* blockers before exit 1.
 This is a conservative diagnostic, not a complete dynamic capability verifier.
 No supplied verified flag can establish readiness. All twelve capabilities
 remain unverified until provider-specific authenticated receipt verification

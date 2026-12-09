@@ -23,9 +23,9 @@ class AssignmentLedger:
         row = db.execute(
             "SELECT receipt, snapshot FROM assignments WHERE issue=?", (issue,)
         ).fetchone()
-        previous = row[0] if row else 0
-        expected = json.loads(row[1]) if row else assignment_snapshot({})
-        return previous, expected
+        if not row:
+            return 0, assignment_snapshot({}), False
+        return row[0], json.loads(row[1]), True
 
     def authorize(self, adapter, issue, before, after):
         """Compare-and-swap without holding the write lock across GitHub I/O."""
@@ -36,8 +36,9 @@ class AssignmentLedger:
         after_snapshot = assignment_snapshot(after)
         serialized = json.dumps(after_snapshot, sort_keys=True, allow_nan=False)
         with sqlite3.connect(self.path) as db:
-            previous, expected = self._read_assignment(db, issue)
-            if not json_values_equal(expected, before_snapshot):
+            previous, expected, has_row = self._read_assignment(db, issue)
+            if (has_row
+                    and not json_values_equal(expected, before_snapshot)):
                 raise EvidenceError("assignment history mismatch")
         # Networked adapter reads must run outside BEGIN IMMEDIATE: sqlite waits
         # only 5s by default while GitHubEvidence._get allows 20s per request.
@@ -46,9 +47,12 @@ class AssignmentLedger:
             raise EvidenceError("assignment receipt replay")
         with sqlite3.connect(self.path) as db:
             db.execute("BEGIN IMMEDIATE")
-            committed, committed_snapshot = self._read_assignment(db, issue)
-            if (committed != previous
-                    or not json_values_equal(committed_snapshot, before_snapshot)):
+            committed, committed_snapshot, has_row = self._read_assignment(db, issue)
+            snapshot_mismatch = (
+                has_row
+                and not json_values_equal(committed_snapshot, before_snapshot)
+            )
+            if committed != previous or snapshot_mismatch:
                 raise EvidenceError("assignment history mismatch")
             if receipt <= committed:
                 raise EvidenceError("assignment receipt replay")
