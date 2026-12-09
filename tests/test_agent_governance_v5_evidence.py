@@ -36,7 +36,7 @@ class EvidenceTests(unittest.TestCase):
                    "before": assignment_snapshot(before),
                    "after": assignment_snapshot(after)}
         comment = {"id": 10, "user": {"login": "gibboda"},
-                   "created_at": "2026-12-06", "updated_at": "2026-12-06",
+                   "created_at": "2026-12-06T00:00:00Z", "updated_at": "2026-12-06T00:00:00Z",
                    "body": "agent-assignment-v1\n" + json.dumps(payload)}
         self.adapter._get = Mock(return_value={"number": 42})
         self.adapter._pages = Mock(return_value=[comment])
@@ -46,7 +46,7 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(EvidenceError):
             self.adapter.assignment(42, before, dict(after, risk="low"), 9)
         for change in ({"user": {"login": "other"}},
-                       {"updated_at": "2026-12-07"}):
+                       {"updated_at": "2026-12-07T00:00:00Z"}):
             self.adapter._pages.return_value = [dict(comment, **change)]
             with self.assertRaises(EvidenceError):
                 self.adapter.assignment(42, before, after, 9)
@@ -59,7 +59,7 @@ class EvidenceTests(unittest.TestCase):
                    "before": assignment_snapshot(before),
                    "after": assignment_snapshot(after)}
         comment = {"id": 10, "user": {"login": "gibboda"},
-                   "created_at": "2026-12-06", "updated_at": "2026-12-06",
+                   "created_at": "2026-12-06T00:00:00Z", "updated_at": "2026-12-06T00:00:00Z",
                    "body": "agent-assignment-v1\r\n" + json.dumps(payload)}
         self.assertTrue(receipt_marker_prefix(comment["body"]))
         self.adapter._get = Mock(return_value={"number": 42})
@@ -74,12 +74,20 @@ class EvidenceTests(unittest.TestCase):
                    "before": assignment_snapshot(before),
                    "after": dict(assignment_snapshot(after), hardware_required=0)}
         comment = {"id": 10, "user": {"login": "gibboda"},
-                   "created_at": "2026-12-06", "updated_at": "2026-12-06",
+                   "created_at": "2026-12-06T00:00:00Z", "updated_at": "2026-12-06T00:00:00Z",
                    "body": "agent-assignment-v1\n" + json.dumps(payload)}
         self.adapter._get = Mock(return_value={"number": 42})
         self.adapter._pages = Mock(return_value=[comment])
         with self.assertRaises(EvidenceError):
             self.adapter.assignment(42, before, after, 9)
+
+    def test_strict_receipts(self):
+        from tests.candidate_github_evidence import unedited_receipt, unique_object
+
+        self.assertFalse(unedited_receipt({}))
+        self.assertFalse(unedited_receipt({"created_at": "bad", "updated_at": "bad"}))
+        with self.assertRaises(EvidenceError):
+            json.loads('{"risk":"high","risk":"low"}', object_pairs_hook=unique_object)
 
     def test_check_head(self):
         self.adapter._get = Mock(return_value=self.pr)

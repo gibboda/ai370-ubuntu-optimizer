@@ -1,6 +1,7 @@
 """Candidate read-only evidence retrieval. Not an active authorization gate."""
 import json
 import re
+from datetime import datetime
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 REPOSITORY = "gibboda/ai370-ubuntu-optimizer"
@@ -8,6 +9,9 @@ CODEOWNER = "gibboda"
 FIELDS = ("owner", "owner_actor", "risk", "priority", "acceptance_criteria",
           "hardware_required", "planned_reviewer", "planned_reviewer_actor")
 RECEIPT_MARKER = "agent-assignment-v1"
+# Per-request HTTP bound. Callers must not hold SQLite write locks across
+# assignment(): default sqlite3.connect busy wait is only 5 seconds.
+REQUEST_TIMEOUT = 20
 
 
 class EvidenceError(ValueError):
@@ -61,6 +65,25 @@ def json_values_equal(left, right):
     return left == right
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise EvidenceError("duplicate receipt key")
+        result[key] = value
+    return result
+
+
+def unedited_receipt(comment):
+    created = comment.get("created_at")
+    if not isinstance(created, str) or created != comment.get("updated_at"):
+        return False
+    try:
+        return datetime.fromisoformat(created.replace("Z", "+00:00")).tzinfo is not None
+    except ValueError:
+        return False
+
+
 class GitHubEvidence:
     def __init__(self, token):
         if not token:
@@ -76,7 +99,7 @@ class GitHubEvidence:
                      "X-GitHub-Api-Version": "2022-11-28"},
             method="GET",
         )
-        with self._opener.open(request, timeout=20) as response:
+        with self._opener.open(request, timeout=REQUEST_TIMEOUT) as response:
             return json.load(response)
 
     def _pages(self, path, key=None):
@@ -95,7 +118,8 @@ class GitHubEvidence:
         """Retrieve latest maintainer assignment receipt; bind full snapshots.
 
         Previous receipt ID must come from durable trusted state, not a caller.
-        This adapter does not yet persist that state.
+        This adapter does not yet persist that state. Networked reads may take
+        up to REQUEST_TIMEOUT seconds each; do not hold SQLite write locks here.
         """
         positive_id(issue)
         if type(previous_comment_id) is not int or previous_comment_id < 0:
@@ -115,14 +139,14 @@ class GitHubEvidence:
         latest = max(receipts, key=lambda c: positive_id(c["id"]))
         if latest["id"] <= previous_comment_id:
             raise EvidenceError("assignment receipt replay")
-        if latest.get("created_at") != latest.get("updated_at"):
+        if not unedited_receipt(latest):
             raise EvidenceError("edited assignment receipt")
         expected = {"repository": REPOSITORY, "issue": issue,
                     "previous_comment_id": previous_comment_id,
                     "before": assignment_snapshot(before),
                     "after": assignment_snapshot(after)}
         try:
-            parsed = json.loads(receipt_json_payload(latest["body"]))
+            parsed = json.loads(receipt_json_payload(latest["body"]), object_pairs_hook=unique_object)
         except json.JSONDecodeError as err:
             raise EvidenceError("assignment receipt invalid") from err
         if not json_values_equal(parsed, expected):
