@@ -111,7 +111,8 @@ jobs:
             tests.test_agent_governance_v5_coordination \
             tests.test_agent_governance_v5_verification \
             tests.test_agent_governance_v5_evidence \
-            tests.test_agent_governance_v5_integration
+            tests.test_agent_governance_v5_integration \
+            tests.test_agent_governance_v5_readiness
 
       - name: Run multi-agent architecture conformance
         shell: bash
