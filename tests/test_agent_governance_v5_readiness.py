@@ -22,7 +22,19 @@ class ReadinessTests(unittest.TestCase):
         result = evaluate(report)
         self.assertFalse(result["activation_ready"])
         self.assertFalse(result["activation_authorized"])
+        self.assertEqual(result["phase_status"], "incomplete")
         self.assertEqual(result["capabilities"], {"required": 12, "verified": 0})
+
+    def test_closure_inventory(self):
+        closure = json.loads(
+            (ROOT / "config/next/agent-hardening-closure.json").read_text()
+        )
+        self.assertEqual(closure["status"], "incomplete")
+        self.assertFalse(closure["activation_ready"])
+        self.assertEqual(set(closure["workstreams"]), {f"5E.{i}" for i in range(1, 8)})
+        for item in closure["workstreams"].values():
+            self.assertEqual(item["status"], "incomplete")
+            self.assertTrue(item["remaining"])
 
     def test_forged_status(self):
         report = {"activation": "pending_coordinated_migration",

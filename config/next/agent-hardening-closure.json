@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "activation": "pending_coordinated_migration",
+  "phase": "5E",
+  "status": "incomplete",
+  "baseline": "bc47822f06b4b1d19817b3abdf390c794dc14a0c",
+  "activation_ready": false,
+  "workstreams": {
+    "5E.1": {
+      "status": "incomplete",
+      "remaining": [
+        "protected shared state",
+        "rollback detection",
+        "atomic lifecycle persistence"
+      ]
+    },
+    "5E.2": {
+      "status": "incomplete",
+      "implemented": [
+        "numeric CODEOWNER identity binding"
+      ],
+      "remaining": [
+        "authoritative ruleset discovery",
+        "workflow identity",
+        "issue-to-PR linkage"
+      ]
+    },
+    "5E.3": {
+      "status": "incomplete",
+      "remaining": [
+        "all lifecycle transitions",
+        "remove synthetic authorization placeholder",
+        "end-to-end tests"
+      ]
+    },
+    "5E.4": {
+      "status": "incomplete",
+      "remaining": [
+        "authenticate all twelve provider capabilities"
+      ]
+    },
+    "5E.5": {
+      "status": "incomplete",
+      "remaining": [
+        "provider independence",
+        "review disposition",
+        "hardware provenance"
+      ]
+    },
+    "5E.6": {
+      "status": "incomplete",
+      "remaining": [
+        "authenticated capability receipt schema and verifier",
+        "freshness enforcement",
+        "positive readiness path"
+      ]
+    },
+    "5E.7": {
+      "status": "incomplete",
+      "remaining": [
+        "historical review reconciliation",
+        "final HEAD independent code and security review",
+        "executable preflight",
+        "operational acceptance"
+      ]
+    }
+  }
+}
