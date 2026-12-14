@@ -1,4 +1,4 @@
-pip==26.3
+pip==26.3.1
 setuptools==84.2.1
 wheel==0.48.0
 numpy==2.5.5
@@ -9,7 +9,7 @@ psutil==7.2.2
 py-cpuinfo==9.0.0
 onnx==1.23.2
 onnxruntime==1.32.0
-transformers==5.26.0
+transformers==5.27.1
 tokenizers==0.23.3
 safetensors==0.8.0
-huggingface-hub==2.6.0
+huggingface-hub==2.7.0
